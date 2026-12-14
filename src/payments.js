@@ -13,6 +13,8 @@ function readPayments(env) {
   const has = (...keys) => keys.every(k => env[k]);
   const usd = cents(env.PLUS_PRICE_USD || 3.99), cop = cents(env.PLUS_PRICE_COP || 9900);
   const out = {};
+  // Staging never touches real money, even with the wrong keys.
+  if (env.STAGE === 'staging') env = Object.assign({}, env, { PAYPAL_ENV: 'sandbox', BREB_KEY: '', WOMPI_PUBLIC_KEY: /^pub_test_/.test(env.WOMPI_PUBLIC_KEY) ? env.WOMPI_PUBLIC_KEY : '' });
   if (has('PAYPAL_CLIENT_ID', 'PAYPAL_SECRET', 'PAYPAL_WEBHOOK_ID')) {
     out.paypal = { currency: 'USD', amount: usd, id: env.PAYPAL_CLIENT_ID, secret: env.PAYPAL_SECRET, webhook: env.PAYPAL_WEBHOOK_ID, api: PAYPAL[env.PAYPAL_ENV === 'live' ? 'live' : 'sandbox'] };
   }

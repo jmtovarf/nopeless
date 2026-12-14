@@ -2,6 +2,8 @@ name = "nopeless"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
+# Everything up to [env.staging] is production.
+
 # Public settings. Secrets (see .env.example) are set with `wrangler secret put`, never here.
 [vars]
 APP_NAME = "Nopeless"
@@ -30,3 +32,24 @@ database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
 # Once a day, delete letters older than 180 days.
 [triggers]
 crons = ["17 4 * * *"]
+
+# Staging: the same code as nopeless-staging, with its own database, settings and secrets.
+# It is labeled, kept out of search engines and only accepts test payments.
+[env.staging.vars]
+STAGE = "staging"
+APP_NAME = "Nopeless"
+APP_URL = ""
+MAIL_FROM = ""
+CONTACT_EMAIL = ""
+ADSENSE_CLIENT = ""
+ADSENSE_SLOT = ""
+PLUS_PRICE_USD = "3.99"
+PLUS_PRICE_COP = "9900"
+PAYPAL_ENV = "sandbox"
+BREB_KEY = ""
+BREB_HOLDER = ""
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "nopeless-staging"
+database_id = "REPLACE_WITH_YOUR_STAGING_DATABASE_ID"

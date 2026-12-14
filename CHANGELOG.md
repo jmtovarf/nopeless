@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- A staging site with its own database, a label, no search engines and test payments only.
+
 ## 0.4.1
 
 - Fixed: the runaway button stopped working on the first No.

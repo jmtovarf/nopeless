@@ -1,13 +1,15 @@
 {
   "name": "nopeless",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "suggestions": "node scripts/suggestions.js",
-    "migrate": "wrangler d1 migrations apply nopeless --remote",
-    "deploy": "wrangler deploy"
+    "migrate:staging": "wrangler d1 migrations apply nopeless-staging --remote --env staging",
+    "deploy:staging": "wrangler deploy --env staging",
+    "migrate": "wrangler d1 migrations apply nopeless --remote --env=\"\"",
+    "deploy": "wrangler deploy --env=\"\""
   },
   "devDependencies": { "wrangler": "4.173.1" }
 }

@@ -412,6 +412,9 @@ async function admin(ctx, req, section, id) {
   });
 }
 
+// A label on every staging page, so nobody takes it for the real site.
+const STAGING = 'body::before{content:"Staging";position:fixed;left:8px;bottom:8px;z-index:9;padding:4px 12px;border-radius:99px;background:#ffd23f;color:#1d1d1d;font:800 14px Nunito,sans-serif;pointer-events:none}';
+
 async function renderPage(ctx, req, name, extra) {
   const c = ctx.config;
   const lang = (extra && extra.lang) || detectLang(req);
@@ -426,8 +429,8 @@ async function renderPage(ctx, req, name, extra) {
   const fill = {
     name: esc(c.name), lang, title: esc((extra && extra.title) || ''),
     config: JSON.stringify(shared).replace(/</g, '\\u003c'),
-    colors: `<link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/icon.png"><meta name="theme-color" content="${palette.site.bg}"><style>${palettes.css(palette)}</style>`,
-    seo: page ? seoTags(ctx, req, lang, page) : `<title>${esc(c.name)}</title><meta name="robots" content="noindex">`,
+    colors: `<link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/icon.png"><meta name="theme-color" content="${palette.site.bg}"><style>${palettes.css(palette)}${c.staging ? STAGING : ''}</style>`,
+    seo: page && !c.staging ? seoTags(ctx, req, lang, page) : `<title>${esc(c.name)}</title><meta name="robots" content="noindex">`,
     base: c.url || req.origin,
     about: STRINGS[lang].letterAbout,
     body: (extra && extra.body) || '',
@@ -548,7 +551,7 @@ async function handle(ctx, req) {
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-    }, res.noindex && { 'X-Robots-Tag': 'noindex' }, res.headers),
+    }, (res.noindex || ctx.config.staging) && { 'X-Robots-Tag': 'noindex' }, res.headers),
   };
 }
 
@@ -556,12 +559,14 @@ async function handle(ctx, req) {
 const cleanup = ctx => ctx.store.purge(daysAgo(KEEP_DAYS), today());
 
 function readConfig(env) {
+  const staging = env.STAGE === 'staging';
   return {
+    staging,
     name: env.APP_NAME || 'Nopeless',
     url: (env.APP_URL || '').replace(/\/$/, ''),
     adminPassword: env.ADMIN_PASSWORD || '',
     contact: env.CONTACT_EMAIL || '',
-    adsClient: /^ca-pub-\d+$/.test(env.ADSENSE_CLIENT || '') ? env.ADSENSE_CLIENT : '',
+    adsClient: !staging && /^ca-pub-\d+$/.test(env.ADSENSE_CLIENT || '') ? env.ADSENSE_CLIENT : '',
     adsSlot: /^\d+$/.test(env.ADSENSE_SLOT || '') ? env.ADSENSE_SLOT : '',
     pay: payments.readPayments(env),
     limits: true,

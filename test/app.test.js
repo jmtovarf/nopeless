@@ -233,3 +233,15 @@ test('search engines get both languages, real text and a sitemap whose pages all
   assert.equal((await call('GET', '/es/admin')).status, 404);
   for (const u of ['/admin', '/inbox', `/p/${(await letter()).id}`]) assert.match((await call('GET', u)).body, /noindex/);
 });
+
+test('staging is labeled, hidden from search engines and never takes real money', async () => {
+  const live = { PAYPAL_CLIENT_ID: 'a', PAYPAL_SECRET: 'b', PAYPAL_WEBHOOK_ID: 'c', PAYPAL_ENV: 'live', WOMPI_PUBLIC_KEY: 'pub_prod_x', WOMPI_INTEGRITY_SECRET: 'd', WOMPI_EVENTS_SECRET: 'e', BREB_KEY: 'k', ADSENSE_CLIENT: 'ca-pub-1' };
+  const { ctx, call } = setup(Object.assign({ STAGE: 'staging' }, live));
+  assert.deepEqual(Object.keys(ctx.config.pay), ['paypal']);
+  assert.match(ctx.config.pay.paypal.api, /sandbox/);
+  const page = (await call('GET', '/en')).body;
+  assert.ok(/noindex/.test(page) && page.includes('content:"Staging"') && !/adsense/.test(page));
+  const real = setup(live);
+  assert.deepEqual(Object.keys(real.ctx.config.pay).sort(), ['breb', 'paypal', 'wompi']);
+  assert.ok(!/noindex|content:"Staging"/.test((await real.call('GET', '/en')).body));
+});

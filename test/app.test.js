@@ -1,0 +1,175 @@
+// Runs the whole app in memory, with PayPal and Wompi replaced by stand-ins.
+const { test } = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { handle, readConfig } = require('../src/app.js');
+const fileStore = require('../src/store-file.js');
+
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const ENV = {
+  ADMIN_PASSWORD: 'pass word ñ', PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 's', PAYPAL_WEBHOOK_ID: 'WH', BREB_KEY: '@nopeless',
+  WOMPI_PUBLIC_KEY: 'pub_test_x', WOMPI_INTEGRITY_SECRET: 'integrity', WOMPI_EVENTS_SECRET: 'events',
+};
+
+function setup(env = {}, http = async () => { throw new Error('no network in tests'); }) {
+  const mails = [];
+  const ctx = {
+    store: fileStore(fs.mkdtempSync(path.join(os.tmpdir(), 'nopeless-'))),
+    page: async f => { const p = path.join(__dirname, '../public', f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; },
+    sendMail: async m => { mails.push(m); }, http, base64: s => Buffer.from(s).toString('base64'),
+    random: n => crypto.randomBytes(n).toString('hex'), hash: async s => sha(s), config: readConfig(env),
+  };
+  const call = async (method, url, body, headers = {}) => {
+    const u = new URL(url, 'http://x');
+    const r = await handle(ctx, { method, path: u.pathname, query: Object.fromEntries(u.searchParams), origin: 'http://x', ip: '1', country: '',
+      headers: Object.assign({ 'content-type': 'application/json' }, headers), text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+    return { status: r.status, body: /json/.test(r.headers['Content-Type']) ? JSON.parse(r.body) : r.body };
+  };
+  const letter = async more => {
+    const { body } = await call('POST', '/api/proposals', Object.assign({ from: 'Ana', to: 'Leo', email: 'ana@example.com', question: 'Dinner?', style: 'sure', rounds: 2 }, more));
+    return Object.assign(body, { x: { 'x-key': body.key } });
+  };
+  const track = async l => (await call('GET', `/api/proposals/${l.id}/track`, null, l.x)).body;
+  const admin = { authorization: 'Bearer ' + encodeURIComponent(ENV.ADMIN_PASSWORD) };
+  return { ctx, call, letter, track, mails, admin };
+}
+
+test('a free letter opens, is answered once and emails the sender', async () => {
+  const { call, letter, mails } = setup(ENV);
+  const l = await letter();
+  assert.equal(l.unpaid, false);
+  assert.equal((await call('GET', `/p/${l.id}`)).status, 200);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/answer`, { value: 'yes', nos: 1, answers: [] })).status, 200);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/answer`, { value: 'no', nos: 0 })).status, 409);
+  assert.equal(mails.length, 1);
+});
+
+test('a Plus letter stays closed until it is paid, even if the browser claims it is free', async () => {
+  const { call, letter } = setup(ENV);
+  const l = await letter({ shape: 'cat', plus: false });
+  assert.equal(l.unpaid, true);
+  assert.equal((await call('GET', `/p/${l.id}`)).status, 402);
+  assert.equal((await call('GET', `/api/proposals/${l.id}`)).status, 402);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/open`, {})).status, 402);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/invite`, { email: 'leo@example.com' }, l.x)).status, 402);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/pay`, { provider: 'wompi' })).status, 402);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/pay`, { provider: 'test' }, l.x)).status, 400);
+});
+
+test('Plus extras are free when no way to pay is set up', async () => {
+  const { letter } = setup();
+  assert.equal((await letter({ shape: 'ghost', secret: 'hi' })).unpaid, false);
+});
+
+test('the secret is only shown after a yes', async () => {
+  const { call, letter } = setup();
+  const l = await letter({ secret: 'Saturday at 8' });
+  assert.equal((await call('GET', `/api/proposals/${l.id}`)).body.secret || '', '');
+  assert.equal((await call('POST', `/api/proposals/${l.id}/answer`, { value: 'yes', nos: 0, answers: [] })).body.secret, 'Saturday at 8');
+  const m = await letter({ secret: 'Saturday at 8' });
+  assert.equal((await call('POST', `/api/proposals/${m.id}/answer`, { value: 'no', nos: 0 })).body.secret, '');
+});
+
+test('Wompi: signed checkout, forged notices refused, approved ones unlock exactly once', async () => {
+  const db = {};
+  const s = setup(ENV, async (method, url) => { const t = db[url.split('/').pop()]; return { status: t ? 200 : 404, text: JSON.stringify({ data: t }) }; });
+  const l = await s.letter({ shape: 'cat' });
+  const url = new URL((await s.call('POST', `/api/proposals/${l.id}/pay`, { provider: 'wompi' }, l.x)).body.url);
+  const ref = url.searchParams.get('reference');
+  assert.equal(url.searchParams.get('signature:integrity'), sha(`${ref}990000COPintegrity`));
+
+  const event = (tx, secret = 'events') => {
+    const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'];
+    return { event: 'transaction.updated', data: { transaction: tx }, timestamp: 1, signature: { properties, checksum: sha(`${tx.id}${tx.status}${tx.amount_in_cents}1${secret}`).toUpperCase() } };
+  };
+  const tx = (id, more) => (db[id] = Object.assign({ id, status: 'APPROVED', amount_in_cents: 990000, currency: 'COP', reference: ref }, more));
+
+  assert.equal((await s.call('POST', '/api/hooks/wompi', event(tx('tx-forged'), 'wrong'))).status, 403);
+  const e = event(tx('tx-nosig')); e.signature.properties = []; e.signature.checksum = sha('1events');
+  assert.equal((await s.call('POST', '/api/hooks/wompi', e)).status, 403);
+  await s.call('POST', '/api/hooks/wompi', event(tx('tx-cheap', { amount_in_cents: 100 })));
+  await s.call('POST', '/api/hooks/wompi', event(tx('tx-declined', { status: 'DECLINED' })));
+  assert.equal((await s.track(l)).unpaid, true);
+
+  for (let i = 0; i < 2; i++) assert.equal((await s.call('POST', '/api/hooks/wompi', event(tx('tx-good')))).status, 200);
+  assert.equal((await s.track(l)).unpaid, false);
+  assert.equal(s.mails.length, 1);
+  assert.match(s.mails[0].link, new RegExp(`/track/${l.id}#${l.key}`));
+  const { sales } = (await s.call('GET', '/api/admin?days=7', null, s.admin)).body;
+  assert.deepEqual(sales.map(x => [x.provider, x.currency, x.n, x.amount]), [['wompi', 'COP', 1, 990000]]);
+
+  // Someone else's approved transaction can't pay for another letter.
+  const other = await s.letter({ shape: 'bear' });
+  const otherRef = new URL((await s.call('POST', `/api/proposals/${other.id}/pay`, { provider: 'wompi' }, other.x)).body.url).searchParams.get('reference');
+  assert.equal((await s.call('POST', `/api/proposals/${other.id}/paid`, { ref: otherRef, id: 'tx-good' }, other.x)).body.status, 'pending');
+  assert.equal((await s.track(other)).unpaid, true);
+
+  await s.call('POST', '/api/hooks/wompi', event(tx('tx-good', { status: 'VOIDED' })));
+  assert.equal((await s.call('GET', '/api/admin?days=7', null, s.admin)).body.sales[0].status, 'refunded');
+});
+
+test('PayPal: captures an approved order, checks notices with PayPal and counts the real fee', async () => {
+  let ref, approved = false, genuine = false;
+  const capture = () => ({ id: 'CAP', status: 'COMPLETED', custom_id: ref, amount: { currency_code: 'USD', value: '3.99' }, seller_receivable_breakdown: { paypal_fee: { value: '0.63' } } });
+  const seen = [];
+  const s = setup(ENV, async (method, url, headers, body) => {
+    seen.push({ url, body });
+    const reply = (status, o) => ({ status, text: JSON.stringify(o) });
+    if (url.endsWith('/token')) return reply(200, { access_token: 't' });
+    if (url.endsWith('/orders')) { ref = JSON.parse(body).purchase_units[0].custom_id; return reply(200, { id: 'ORDER', links: [{ rel: 'payer-action', href: 'https://paypal.test/ok' }] }); }
+    if (url.endsWith('/capture')) return approved ? reply(201, { purchase_units: [{ payments: { captures: [capture()] } }] }) : reply(422, { details: [{ issue: 'ORDER_NOT_APPROVED' }] });
+    if (url.endsWith('/verify-webhook-signature')) return reply(200, { verification_status: genuine ? 'SUCCESS' : 'FAILURE' });
+    throw new Error(url);
+  });
+  const l = await s.letter({ secret: 'x' });
+  assert.equal((await s.call('POST', `/api/proposals/${l.id}/pay`, { provider: 'paypal' }, l.x)).body.url, 'https://paypal.test/ok');
+  assert.equal((await s.call('POST', `/api/proposals/${l.id}/paid`, { ref }, l.x)).body.status, 'pending');
+  const raw = `{ "event_type":"PAYMENT.CAPTURE.COMPLETED",  "resource":${JSON.stringify(capture())}}`;
+  assert.equal((await s.call('POST', '/api/hooks/paypal', raw)).status, 403);
+  assert.ok(seen[seen.length - 1].body.includes(raw), 'the notice goes back to PayPal unchanged');
+  assert.equal((await s.track(l)).unpaid, true);
+  approved = genuine = true;
+  assert.equal((await s.call('POST', `/api/proposals/${l.id}/paid`, { ref }, l.x)).body.status, 'paid');
+  assert.equal((await s.call('POST', '/api/hooks/paypal', raw)).status, 200);
+  assert.equal(s.mails.length, 1);
+  const { sales } = (await s.call('GET', '/api/admin?days=7', null, s.admin)).body;
+  assert.deepEqual([sales[0].n, sales[0].amount, sales[0].fee], [1, 399, 63]);
+});
+
+test('Bre-B waits for a person to confirm the transfer', async () => {
+  const s = setup(ENV);
+  const l = await s.letter({ shape: 'bear' });
+  const { ref } = (await s.call('POST', `/api/proposals/${l.id}/pay`, { provider: 'breb' }, l.x)).body;
+  assert.equal((await s.call('POST', `/api/proposals/${l.id}/pay`, { provider: 'breb' }, l.x)).body.ref, ref);
+  await s.call('POST', `/api/proposals/${l.id}/paid`, { ref }, l.x);
+  assert.equal((await s.track(l)).review, true);
+  assert.equal((await s.call('POST', `/api/admin/payments/${ref}`, { action: 'confirm' })).status, 401);
+  await s.call('POST', `/api/admin/payments/${ref}`, { action: 'confirm' }, s.admin);
+  assert.equal((await s.track(l)).unpaid, false);
+});
+
+test('suggestions are stored for the admin, and bots are ignored', async () => {
+  const s = setup(ENV);
+  assert.equal((await s.call('POST', '/api/suggestions', { text: 'short' })).status, 400);
+  await s.call('POST', '/api/suggestions', { text: 'A penguin with a pebble', kind: 'character', lang: 'es' });
+  await s.call('POST', '/api/suggestions', { text: 'Buy my things right now', website: 'spam' });
+  const rows = (await s.call('GET', '/api/admin/suggestions?status=new', null, s.admin)).body;
+  assert.deepEqual(rows.map(r => [r.text, r.kind, r.lang]), [['A penguin with a pebble', 'character', 'es']]);
+  await s.call('POST', `/api/admin/suggestions/${rows[0].id}`, { status: 'planned' }, s.admin);
+  assert.equal((await s.call('GET', '/api/admin/suggestions?status=new', null, s.admin)).body.length, 0);
+  assert.equal((await s.call('GET', '/api/admin/suggestions')).status, 401);
+});
+
+test('English and Spanish have the same texts, and every character is known to the server', () => {
+  global.window = {};
+  ['strings', 'letter-strings', 'characters'].forEach(f => require(`../public/${f}.js`));
+  const keys = (o, p = '') => Object.keys(o).flatMap(k => (o[k] && typeof o[k] === 'object' ? keys(o[k], `${p}${k}.`) : p + k)).sort();
+  for (const n of ['STRINGS', 'LETTER']) assert.deepEqual(keys(window[n].en), keys(window[n].es));
+  const src = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+  const listed = n => src.match(new RegExp(`const ${n} = (\\[.*?\\])`))[1].match(/\w+/g);
+  assert.deepEqual(window.CHARACTERS.map(c => c.key), listed('SHAPES'));
+  assert.deepEqual(window.CHARACTERS.filter(c => c.plus).map(c => c.key), listed('PLUS_SHAPES'));
+});

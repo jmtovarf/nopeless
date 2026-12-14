@@ -1,0 +1,21 @@
+<!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>{{name}}</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/static/site.css"></head><body>
+<header></header>
+<main class="admin"><h1 data-a="title"></h1>
+<form id="login" class="login" hidden><label class="f" for="pass"><span data-a="pass"></span><input type="password" id="pass" autocomplete="current-password"></label><button class="go" data-a="enter"></button><p class="err" id="err" role="alert"></p></form>
+<div id="panel" hidden>
+  <div class="bar"><fieldset class="chips" id="range"></fieldset><button type="button" class="quiet" id="out" data-a="out"></button></div>
+  <section id="reviewBox" hidden><h2 data-a="reviews"></h2><p data-a="reviewsSub"></p><ul class="rowlist" id="reviews"></ul></section>
+  <section><h2 data-a="earnings"></h2><div class="tiles" id="earned"></div><div id="earnCharts" class="two"></div><div class="scroll"><table id="sales"></table></div><small data-a="feeNote"></small></section>
+  <h2 data-a="letters"></h2><p id="lead" class="lead"></p>
+  <div class="tiles" id="tiles"></div>
+  <section><h2 data-a="daily"></h2><div class="chart" id="daily"></div><details><summary data-a="table"></summary><div class="scroll"><table id="dailyTable"></table></div></details></section>
+  <div class="two"><section><h2 data-a="funnel"></h2><div id="funnel"></div></section><section><h2 data-a="occasions"></h2><div id="occasions"></div></section></div>
+  <section><h2 data-a="styles"></h2><div class="scroll"><table id="styles"></table></div></section>
+  <section><h2 data-a="suggestions"></h2><ul class="rowlist" id="suggestions"></ul></section>
+  <section><h2 data-a="setup"></h2><ul class="setup" id="setup"></ul></section>
+</div></main>
+<footer></footer>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/occasions.js"></script><script src="/static/admin.js"></script>

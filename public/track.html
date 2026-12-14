@@ -1,0 +1,22 @@
+<!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}}</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/static/site.css"></head><body>
+<header></header>
+<main class="track"><div class="face" id="face"></div><div class="info">
+  <h1 id="title" aria-live="polite" data-t="loading"></h1><p id="sub"></p>
+  <div class="result" id="result" hidden></div>
+  <section class="pay" id="pay" hidden><p data-t="paySub"></p><div class="rowlist" id="ways"></div><div id="breb" hidden><p data-t="brebHow"></p><br><dl id="brebData"></dl><br><button class="go" id="brebDone" data-t="brebDone"></button></div><p class="err" id="payNote" role="status"></p></section>
+  <div class="share" id="share" hidden>
+    <label class="f" for="link"><span data-t="link"></span><input type="text" id="link" readonly></label>
+    <div class="buttons"><button class="btn" id="copy" data-t="copy"></button><button class="btn" id="wa" aria-expanded="false" aria-controls="waBox" data-t="whatsapp"></button><button class="btn" id="em" aria-expanded="false" aria-controls="emBox" data-t="emailThem"></button><button class="btn" id="native" data-t="share" hidden></button></div>
+    <form class="send" id="waBox" hidden><label class="f" for="phone"><span data-t="phone"></span><input type="tel" id="phone" autocomplete="off" maxlength="24"></label><small data-t="phoneNote"></small><button class="go" data-t="openWhatsapp"></button></form>
+    <form class="send" id="emBox" hidden novalidate><label class="f" for="their"><span data-t="theirEmail"></span><input type="email" id="their" autocomplete="off" maxlength="120" placeholder="sam@example.com"></label><button class="go" id="send" data-t="sendIt"></button><a id="own" data-t="ownMail"></a></form>
+    <p class="err" id="note" role="status"></p>
+    <small id="local" data-t="local" hidden></small></div>
+  <ol class="steps" id="steps"></ol>
+  <small id="keep" data-t="bookmark"></small>
+  <div class="buttons" id="danger" hidden><button class="quiet" id="del" data-t="del"></button><span id="sure" hidden><b data-t="delSure"></b> <button class="quiet" id="delYes" data-t="delYes"></button> <button class="quiet" id="delNo" data-t="delNo"></button></span></div>
+</div></main>
+<footer></footer>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/flow.js"></script><script src="/static/letter-strings.js"></script><script src="/static/characters.js"></script><script src="/static/scene.js"></script><script src="/static/track.js"></script>

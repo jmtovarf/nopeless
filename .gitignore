@@ -1,0 +1,7 @@
+data/
+node_modules/
+.env
+.dev.vars
+.wrangler/
+reviews/
+.DS_Store

@@ -1,0 +1,35 @@
+<!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}}</title>{{head}}<meta name="description" content="Ask someone a big question with a playful link. Haz una gran pregunta con un enlace divertido.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/scene.css"></head><body>
+<header></header>
+<main class="make"><form id="form" novalidate>
+  <section><h1 data-t="homeTitle">Ask the big question. Make No hard work.</h1><p data-t="homeSub"></p></section>
+  <section id="mineBox" hidden><h2 data-t="yours"></h2><ul class="mine" id="mine"></ul></section>
+  <section><fieldset><legend><h2 data-t="what"></h2></legend><div class="chips" id="occasions"></div></fieldset>
+    <label class="f" for="question"><span data-t="question"></span><input type="text" id="question" maxlength="140"></label>
+    <label class="f" for="message"><span data-t="message"></span><textarea id="message" rows="2" maxlength="280"></textarea></label></section>
+  <section><h2 data-t="who"></h2><div class="row">
+    <label class="f" for="from"><span data-t="from"></span><input type="text" id="from" maxlength="40" placeholder="Alex" autocomplete="given-name"></label>
+    <label class="f" for="to"><span data-t="to"></span><input type="text" id="to" maxlength="40" placeholder="Sam" autocomplete="off"></label></div>
+    <label class="f" for="email"><span data-t="email"></span><input type="email" id="email" maxlength="120" placeholder="alex@example.com" autocomplete="email"></label></section>
+  <section><fieldset><legend><h2 data-t="noTitle"></h2></legend><div class="cards" id="styles"></div></fieldset>
+    <label class="f" for="offers" id="offersBox"><span data-t="offers"></span><textarea id="offers" rows="4"></textarea></label>
+    <label class="f" for="rounds" id="roundsBox"><span><span data-t="rounds"></span>: <output id="roundsOut"></output></span><input type="range" id="rounds" min="1" max="5" value="3"></label>
+    <small data-t="honest"></small></section>
+  <section><fieldset><legend><h2 data-t="character"></h2></legend><div class="cast" id="cast"></div></fieldset></section>
+  <section><h2 data-t="afterTitle"></h2><p data-t="afterSub"></p>
+    <ol class="steps-edit" id="steps"></ol>
+    <div class="chips" id="adds"></div>
+    <button type="button" class="quiet" id="suggest" data-t="suggest" hidden></button></section>
+  <section><fieldset><legend><h2 data-t="mood"></h2></legend><div class="themes" id="themes"></div></fieldset></section>
+  <section><label class="f" for="secret"><span><span data-t="secret"></span> <span class="tag plus" data-t="plus"></span></span><textarea id="secret" rows="2" maxlength="400"></textarea></label></section>
+  <div class="price" id="price" hidden><b id="priceLine"></b><span id="priceMore"></span><label class="check" id="anyway"><input type="checkbox" id="plusAnyway"><span data-t="plusOnly"></span></label></div>
+  <p class="err" id="err" role="alert"></p>
+  <button class="go" id="go" data-t="go"></button>
+  <small data-t="agree"></small>
+</form>
+<aside><div class="phone"><div id="preview" class="scene"></div></div><p data-t="tryIt"></p></aside></main>
+<div class="ad" id="ad" hidden></div>
+<footer></footer>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/flow.js"></script><script src="/static/letter-strings.js"></script><script src="/static/characters.js"></script><script src="/static/scene.js"></script><script src="/static/occasions.js"></script><script src="/static/create.js"></script>

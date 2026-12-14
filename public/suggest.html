@@ -1,0 +1,13 @@
+<!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}}</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/static/site.css"></head><body>
+<header></header>
+<main><h1 data-t="suggestTitle"></h1><p data-t="suggestSub"></p>
+<form class="suggest" id="form"><fieldset><legend><b data-t="suggestKind"></b></legend><div class="chips" id="kinds"></div></fieldset>
+  <label class="f" for="text"><span data-t="suggestText"></span><textarea id="text" rows="4" maxlength="500"></textarea></label>
+  <label class="trap" aria-hidden="true">Website<input type="text" id="website" tabindex="-1" autocomplete="off"></label>
+  <small data-t="suggestPrivacy"></small><p class="err" id="err" role="alert"></p><button class="go" id="send" data-t="suggestGo"></button></form>
+<div class="suggest" id="thanks" hidden><h2 data-t="suggestThanks" tabindex="-1"></h2><p><button class="btn" id="more" data-t="suggestMore"></button></p></div></main>
+<footer></footer>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/suggest.js"></script>

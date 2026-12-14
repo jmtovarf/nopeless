@@ -64,6 +64,9 @@ Keys that start with `pub_test_` use Wompi's sandbox.
 
 ## Work on it
 
+The automation in steps 2 and 3 is not on GitHub yet. Until it is, run `npm test` and tag by hand:
+`git tag $(sh scripts/next-tag.sh) && git push --tags`.
+
 1. Make a branch, change things, run `npm test`, and open a pull request to `master`.
 2. Merging tests the result and creates a tag and a release. It uses the version in `package.json`, or the next patch number.
 3. To publish, run the Deploy workflow in GitHub's Actions tab with that tag. It needs the repository secrets `CLOUDFLARE_API_TOKEN`

@@ -2,6 +2,8 @@
 
 Ask someone a big question with a link. English and Spanish. The same code runs on your computer and on Cloudflare's free plan.
 
+![The Nopeless home page: a list of questions on the left, and the letter with a pink heart character on a phone on the right](docs/screenshot.png)
+
 ## Run it here
 
     node server.js                  # http://localhost:4520 (Node 12 or newer, nothing to install)

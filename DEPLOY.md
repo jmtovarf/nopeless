@@ -150,6 +150,21 @@ See live errors:
 npx wrangler tail
 ```
 
+## Database backups
+
+The database is Cloudflare D1. It can go back to any moment of the last 7 days (30 on the paid plan). This shows how:
+
+```bash
+npx wrangler d1 time-travel info nopeless
+```
+
+Once a month, and before each migration, also save a copy on your computer. It holds people's letters and emails: git ignores the
+`backups/` folder, so keep copies there, don't share them and delete the old ones.
+
+```bash
+mkdir -p backups && npx wrangler d1 export nopeless --remote --output backups/nopeless.sql
+```
+
 ## Start the earnings at zero
 
 Once, right before going live with real money. This permanently deletes **every** payment recorded so far, so do it only while all of them are tests:

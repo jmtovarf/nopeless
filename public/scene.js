@@ -138,15 +138,15 @@
         line.textContent = t.run[nos - 1];
         const box = root.getBoundingClientRect();
         const scale = box.width / root.offsetWidth || 1;
-        const w = no.offsetWidth, t = no.offsetHeight;
+        const w = no.offsetWidth, tall = no.offsetHeight;
         const r = el => { const q = el.getBoundingClientRect(); return { x: (q.left - box.left) / scale, y: (q.top - box.top) / scale, w: q.width / scale, h: q.height / scale }; };
         const from = r(no);
         const avoid = [yes, ...root.querySelectorAll('.words h1, .words p, .words .link')].map(r);
         let spot = { x: 16, y: 16 };
         for (let i = 0; i < 80; i++) {
-          const x = 16 + Math.random() * (root.offsetWidth - w - 32), y = 16 + Math.random() * (root.offsetHeight - t - 32);
+          const x = 16 + Math.random() * (root.offsetWidth - w - 32), y = 16 + Math.random() * (root.offsetHeight - tall - 32);
           if (Math.hypot(x - from.x, y - from.y) < 110) continue;
-          if (avoid.some(b => x < b.x + b.w + 14 && x + w + 14 > b.x && y < b.y + b.h + 14 && y + t + 14 > b.y)) continue;
+          if (avoid.some(b => x < b.x + b.w + 14 && x + w + 14 > b.x && y < b.y + b.h + 14 && y + tall + 14 > b.y)) continue;
           spot = { x, y };
           break;
         }

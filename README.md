@@ -19,25 +19,9 @@ Settings live in `.env` (see `.env.example`). `/admin` asks for the `ADMIN_PASSW
 | `/suggest` | Where anyone can suggest an idea |
 | `/admin` | Earnings, transfers to confirm, statistics and suggestions. Never anyone's letters |
 
-## Put it online (free)
+## Put it online
 
-You need Node 22.19 or newer for Cloudflare's `wrangler` tool. Run these in this folder.
-
-1. Create a free account at cloudflare.com, then `npx wrangler login`.
-2. `npx wrangler d1 create nopeless`, and paste the `database_id` it prints into `wrangler.toml`.
-3. `npm install`, then `npm run migrate` to create the tables. Run it again whenever `migrations/` has a new file.
-4. `npx wrangler deploy`. This gives you a `workers.dev` address.
-5. `npx wrangler secret put ADMIN_PASSWORD`, with a long password of your own.
-6. Buy a domain and add it to the Worker in the Cloudflare dashboard. Set `APP_URL` in `wrangler.toml`.
-
-**Real emails.** Create an account at resend.com, verify your domain there, then run `npx wrangler secret put RESEND_API_KEY`
-and set `MAIL_FROM` in `wrangler.toml`, for example `Nopeless <hello@your-domain.com>`. Deploy again. If an email fails, the
-answer is still saved and the sender's page says so.
-
-**Google ads.** Set `CONTACT_EMAIL`, deploy, then add your domain in AdSense. Put your `ca-pub-...` number in `ADSENSE_CLIENT`
-and deploy: that adds Google's script, the ownership tag and `/ads.txt`. Once approved, create a display ad and put its number in
-`ADSENSE_SLOT`, or leave it empty and turn on Auto ads. In AdSense, open "Privacy & messaging" and publish the European consent
-message. Ads only show on `/` and `/ideas`, never in a letter or on a private page.
+Follow [DEPLOY.md](DEPLOY.md): Cloudflare, domain, emails, payments, ads and search, in order.
 
 ## Get paid
 

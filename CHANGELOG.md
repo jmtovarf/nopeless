@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Fixed: the runaway button stopped working on the first No.
+- Step-by-step deployment guide.
+
 ## 0.4.0
 
 - Questions are chosen from a fixed list, and the other texts are checked for rude words.

@@ -27,7 +27,7 @@ html_handling = "none"
 [[d1_databases]]
 binding = "DB"
 database_name = "nopeless"
-database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+database_id = "d922e2f5-f200-4f10-974a-8bbd1ba6f8b2"
 
 # Once a day, delete letters older than 180 days.
 [triggers]
@@ -52,4 +52,4 @@ BREB_HOLDER = ""
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "nopeless-staging"
-database_id = "REPLACE_WITH_YOUR_STAGING_DATABASE_ID"
+database_id = "18f6bfaf-495f-46ca-9045-300673616c78"

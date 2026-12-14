@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Questions are chosen from a fixed list, and the other texts are checked for rude words.
+- Site and letter colors can be changed from the admin panel.
+- Pages per language, 14 advice pages per language, share pictures and a sitemap for search engines.
+- Spanish rewritten for Colombia.
+
 ## 0.3.0
 
 - New name and colors: Nopeless.

@@ -3,7 +3,6 @@
   const $ = id => document.getElementById(id);
   let kind = 'question';
   site.onLang(() => {
-    document.title = `${t('suggest')} | ${site.config.name}`;
     $('text').placeholder = t('suggestHint');
     $('kinds').replaceChildren(...Object.keys(STRINGS.en.kinds).map(k => el('label', {}, el('input', { type: 'radio', name: 'kind', value: k, checked: k === kind, onchange: () => { kind = k; } }), t('kinds.' + k))));
   });

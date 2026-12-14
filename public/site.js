@@ -5,7 +5,9 @@
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
   const fromUrl = new URLSearchParams(location.search).get('lang');
-  let lang = [fromUrl, read('nopeless-lang'), config.lang].find(l => STRINGS[l]);
+  // These pages arrive written in one language, so a click on the switch loads the other version.
+  const written = !!config.paths && !document.getElementById('form');
+  let lang = [config.fixed || written ? config.lang : '', fromUrl, read('nopeless-lang'), config.lang].find(l => STRINGS[l]);
 
   const fill = (s, vars) => s.replace(/{(\w+)}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m));
   const t = (key, vars) => fill(key.split('.').reduce((o, k) => (o || {})[k], STRINGS[lang]) || key, vars);
@@ -13,24 +15,27 @@
 
   const header = document.querySelector('header'), footer = document.querySelector('footer');
   function chrome() {
-    const here = location.pathname;
-    const link = (href, key) => el('a', { href, textContent: t(key) });
-    header.replaceChildren(el('a', { className: 'logo', href: '/', textContent: config.name }),
-      el('nav', {}, ...(here === '/' ? [] : [link('/', 'ask')]), link('/ideas', 'ideas'), link('/inbox', 'inbox'),
+    const home = /^\/(en|es)?$/.test(location.pathname);
+    const link = (page, key) => el('a', { href: `/${lang}${page}`, textContent: t(key) });
+    header.replaceChildren(el('a', { className: 'logo', href: `/${lang}`, textContent: config.name }),
+      el('nav', {}, ...(home ? [] : [link('', 'ask')]), link('/ideas', 'ideas'), el('a', { href: '/inbox', textContent: t('inbox') }),
         el('button', { type: 'button', className: 'quiet', id: 'lang', lang: lang === 'es' ? 'en' : 'es', textContent: t('other'), onclick: () => setLang(lang === 'es' ? 'en' : 'es') })));
     if (footer) footer.replaceChildren(el('span', { textContent: t('tagline') }), link('/suggest', 'suggest'), link('/privacy', 'privacy'), ...(config.contact ? [el('a', { href: `mailto:${config.contact}`, textContent: config.contact })] : []));
   }
   const listeners = [];
   function apply() {
     document.documentElement.lang = lang;
+    if (config.titles) document.title = config.titles[lang];
     chrome();
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
     listeners.forEach(f => f(lang));
   }
   function setLang(l) {
-    lang = l;
     write('nopeless-lang', l);
-    if (fromUrl) history.replaceState(null, '', location.pathname + location.hash);
+    if (written) { location.href = config.paths[l]; return; }
+    lang = l;
+    if (config.paths) history.replaceState(null, '', config.paths[l]);
+    else if (fromUrl) history.replaceState(null, '', location.pathname + location.hash);
     apply();
     document.getElementById('lang').focus();
   }
@@ -66,12 +71,14 @@
     money, price,
     t, el, api, config,
     get lang() { return lang; },
-    when: at => new Date(at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }),
+    get locale() { return lang === 'es' ? 'es-CO' : 'en-US'; },
+    when: at => new Date(at).toLocaleString(site.locale, { dateStyle: 'medium', timeStyle: 'short' }),
     mine: () => read('nopeless') || [],
     setMine: list => write('nopeless', list.slice(0, 20)),
     // Runs now and again whenever the language changes.
     onLang(f) { listeners.push(f); f(lang); },
   };
+  if (config.fixed) write('nopeless-lang', lang);
   apply();
   ads();
 })();

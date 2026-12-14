@@ -34,6 +34,8 @@ module.exports = function d1Store(db) {
       : db.prepare('SELECT * FROM suggestions ORDER BY created_at DESC LIMIT 200')).all()).results
       .map(r => ({ id: r.id, createdAt: r.created_at, lang: r.lang, kind: r.kind, text: r.text, status: r.status })),
     setSuggestion: async (id, status) => (await run('UPDATE suggestions SET status = ? WHERE id = ?', status, id)).meta.changes > 0,
+    setting: async key => { const r = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first(); return r && JSON.parse(r.value); },
+    saveSetting: (key, value) => (value ? run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value)) : run('DELETE FROM settings WHERE key = ?', key)),
     purge: (before, today) => db.batch([
       db.prepare('DELETE FROM proposals WHERE created_at < ?').bind(before),
       db.prepare('DELETE FROM hits WHERE key < ?').bind(today),

@@ -34,6 +34,7 @@ const call = (method, url, headers, body = '') => new Promise((resolve, reject) 
 const ctx = {
   store: fileStore(env.DATA_DIR || path.join(__dirname, 'data')),
   page: async name => { const f = path.join(__dirname, 'public', name); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; },
+  file: async name => { const f = path.join(__dirname, 'public', name); return fs.existsSync(f) ? fs.readFileSync(f) : null; },
   sendMail: env.RESEND_API_KEY && env.MAIL_FROM ? resend(call, env.RESEND_API_KEY, env.MAIL_FROM) : null,
   http: call,
   base64: s => Buffer.from(s).toString('base64'),

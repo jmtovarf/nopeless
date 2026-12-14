@@ -1,22 +1,27 @@
 // The whole app, independent of where it runs. server.js (Node) and worker.js (Cloudflare)
-// each pass in a `ctx`: { store, page, http, sendMail, random, hash, base64, config }.
+// each pass in a `ctx`: { store, page, file, http, sendMail, random, hash, base64, config }.
 const flow = require('../public/flow.js');
 const mails = require('./mail.js');
 const payments = require('./payments.js');
+const rude = require('./words.js');
+const guides = require('./guides.js');
+const palettes = require('../public/palettes.js');
+const { OCCASIONS: QUESTIONS } = require('../public/occasions.js');
+const { STRINGS } = require('../public/strings.js');
 
 const STYLES = ['sure', 'runaway', 'paperwork', 'deal', 'hold'];
 const THEMES = ['lagoon', 'cherry', 'butter', 'night', 'sky'];
-// Same keys as public/occasions.js. Anything else counts as the sender's own question.
-const OCCASIONS = ['own', 'girlfriend', 'boyfriend', 'partner', 'date', 'valentine', 'marry', 'anniversary', 'movein', 'visit', 'dance', 'wedding', 'sorry'];
+const LANGS = ['en', 'es'];
+const OCCASIONS = Object.keys(QUESTIONS.en);
 const SHAPES = ['heart', 'star', 'cloud', 'flower', 'cat', 'bear', 'ghost', 'avocado'];
 const PLUS_SHAPES = ['cat', 'bear', 'ghost', 'avocado'];
 const ANSWERS = ['yes', 'no', 'talk'];
-const LANGS = ['en', 'es'];
 const STEP_TYPES = ['choice', 'when', 'text', 'scale'];
 const SPANISH_COUNTRIES = 'ES MX CO AR PE VE CL EC GT CU BO DO HN PY SV NI CR PA UY PR GQ'.split(' ');
 const SUGGESTION_KINDS = ['question', 'character', 'joke', 'other'];
 const SUGGESTION_STATES = ['new', 'reviewed', 'planned', 'done', 'declined'];
 const KEEP_DAYS = 180;
+const PUBLIC = ['', 'ideas', 'suggest', 'privacy']; // also served as /en/... and /es/..., and listed for search engines
 const PAGES = { '': 'index.html', ideas: 'ideas.html', inbox: 'inbox.html', privacy: 'privacy.html', admin: 'admin.html', suggest: 'suggest.html', track: 'track.html' };
 
 // Error codes are translated in the browser (see `errors` in public/strings.js).
@@ -44,6 +49,7 @@ function same(a, b) {
 
 // ?lang wins, then the browser's languages in order, then the visitor's country.
 function detectLang(req) {
+  if (req.lang) return req.lang;
   if (LANGS.includes(req.query.lang)) return req.query.lang;
   const wanted = (req.headers['accept-language'] || '').split(',').map(x => x.trim().slice(0, 2).toLowerCase());
   return wanted.find(x => LANGS.includes(x)) || (SPANISH_COUNTRIES.includes(req.country) ? 'es' : 'en');
@@ -72,15 +78,16 @@ function createSteps(input) {
 }
 
 function createProposal(b, ctx) {
+  const lang = pick(b.lang, LANGS), occasion = pick(b.occasion, OCCASIONS);
   const p = {
     id: ctx.random(6),
     key: ctx.random(16),
-    lang: pick(b.lang, LANGS),
-    occasion: pick(b.occasion, OCCASIONS),
+    lang,
+    occasion,
     from: text(b.from, 40),
     to: text(b.to, 40),
     email: text(b.email, 120),
-    question: text(b.question, 140),
+    question: QUESTIONS[lang][occasion][3][b.pick] || '', // only ever one of ours
     message: text(b.message, 280),
     style: pick(b.style, STYLES),
     theme: pick(b.theme, THEMES),
@@ -97,8 +104,12 @@ function createProposal(b, ctx) {
   // Names appear in emails we send, so they must not carry links.
   if (hasLink(p.from) || hasLink(p.to)) throw new Bad(400, 'name_link');
   if (!isEmail(p.email)) throw new Bad(400, 'email');
-  if (!p.question) throw new Bad(400, 'question');
+  if (!Number.isInteger(b.pick) || !p.question) throw new Bad(400, 'question');
   if (p.style === 'deal' && !p.offers.length) throw new Bad(400, 'offers');
+  for (const words of [p.from, p.to, p.message, p.secret, ...p.offers, ...p.steps.map(s => s.ask), ...[].concat(...p.steps.map(s => s.options))]) {
+    const found = rude(words);
+    if (found) throw new Bad(400, 'rude', found);
+  }
   return p;
 }
 
@@ -149,10 +160,13 @@ async function limit(ctx, req, what, max) {
 async function deliver(ctx, mail) {
   if (!ctx.sendMail) return 'demo';
   let status = 'sent';
+  mail.html = mail.html((await colors(ctx)).site);
   try { await ctx.sendMail(mail); } catch (e) { console.error('Email failed:', e.message); status = 'failed'; }
   await ctx.store.bump(today(), { [`mail.${status}`]: 1 });
   return status;
 }
+
+const colors = async ctx => palettes.complete(await ctx.store.setting('colors'));
 
 async function find(ctx, id) {
   const p = /^[0-9a-f]{12}$/.test(id || '') && await ctx.store.get(id);
@@ -380,11 +394,20 @@ async function admin(ctx, req, section, id) {
     if (!SUGGESTION_STATES.includes(status) || !await store.setSuggestion(id, status)) throw new Bad(400, 'bad_request');
     return json(200, { ok: true });
   }
+  if (section === 'colors' && req.method === 'POST') {
+    const b = await readJson(req);
+    if (b.reset === true) { await store.saveSetting('colors', null); return json(200, { ok: true }); }
+    const next = palettes.complete(b);
+    const weak = palettes.weak('site', next.site) || Object.keys(next.letters).map(k => palettes.weak('letter', next.letters[k])).find(Boolean);
+    if (weak) throw new Bad(400, 'contrast');
+    await store.saveSetting('colors', next);
+    return json(200, { ok: true });
+  }
   if (section || req.method !== 'GET') throw new Bad(404, 'nothing');
   const days = whole(req.query.days, 1, 365);
   return json(200, {
     today: today(), days, counts: await store.counts(daysAgo(days - 1).slice(0, 10)),
-    sales: await store.paymentsSince(daysAgo(days - 1).slice(0, 10)), reviews: await store.paymentsToReview(), suggestions: await store.suggestions(''),
+    sales: await store.paymentsSince(daysAgo(days - 1).slice(0, 10)), reviews: await store.paymentsToReview(), suggestions: await store.suggestions(''), colors: await colors(ctx),
     setup: { mail: !!ctx.sendMail, ads: !!config.adsClient, contact: !!config.contact, url: !!config.url, storage: store.kind, pay: ways(ctx).map(w => (/sandbox/.test(config.pay[w].api) ? `${w} (sandbox, not real money)` : w)) },
   });
 }
@@ -392,22 +415,81 @@ async function admin(ctx, req, section, id) {
 async function renderPage(ctx, req, name, extra) {
   const c = ctx.config;
   const lang = (extra && extra.lang) || detectLang(req);
-  const ads = c.adsClient && (name === 'index.html' || name === 'ideas.html');
+  const ads = c.adsClient && ['index.html', 'ideas.html', 'guide.html'].includes(name);
   // People in Colombia see the local options first.
   const local = req.country === 'CO' || (!req.country && /-CO/i.test(req.headers['accept-language'] || ''));
   const order = local ? ['wompi', 'breb', 'paypal', 'test'] : ['paypal', 'wompi', 'breb', 'test'];
   const plus = ways(ctx).length ? { ways: order.filter(w => c.pay[w]).map(w => ({ way: w, currency: c.pay[w].currency, amount: c.pay[w].amount })) } : null;
-  const shared = { plus, name: c.name, lang, contact: c.contact, ads: ads ? { client: c.adsClient, slot: c.adsSlot } : null };
+  const palette = await colors(ctx);
+  const page = extra && extra.seo;
+  const shared = { plus, titles: page && page.titles, paths: page && page.paths, fixed: !!req.lang, letters: palette.letters, name: c.name, lang, contact: c.contact, ads: ads ? { client: c.adsClient, slot: c.adsSlot } : null };
   const fill = {
     name: esc(c.name), lang, title: esc((extra && extra.title) || ''),
     config: JSON.stringify(shared).replace(/</g, '\\u003c'),
+    colors: `<link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/icon.png"><meta name="theme-color" content="${palette.site.bg}"><style>${palettes.css(palette)}</style>`,
+    seo: page ? seoTags(ctx, req, lang, page) : `<title>${esc(c.name)}</title><meta name="robots" content="noindex">`,
+    base: c.url || req.origin,
+    about: STRINGS[lang].letterAbout,
+    body: (extra && extra.body) || '',
     head: ads ? `<meta name="google-adsense-account" content="${esc(c.adsClient)}">` : '',
   };
-  return { status: 200, type: 'text/html', body: (await ctx.page(name)).replace(/{{(\w+)}}/g, (m, k) => fill[k]) };
+  const words = key => key.split('.').reduce((o, k) => (o || {})[k], STRINGS[lang]);
+  const body = (await ctx.page(name))
+    // Texts are already in the page for search engines and slow phones; the browser only swaps them on a language change.
+    .replace(/(data-t="([\w.]+)"[^>]*>)[^<]*(?=<\/)/g, (m, open, key) => open + esc(words(key) || ''))
+    .replace(/{{(\w+)}}/g, (m, k) => fill[k]);
+  return { status: 200, type: 'text/html', body, noindex: !page };
+}
+
+// ---------- search engines ----------
+// Title, description, language versions and the picture that chat apps show.
+function seoTags(ctx, req, lang, page) {
+  const base = ctx.config.url || req.origin, tag = (k, v, by) => `<meta ${by || 'property'}="${k}" content="${esc(v)}">`;
+  const url = base + page.paths[lang], title = page.titles[lang], about = page.about[lang];
+  const card = `${base}/static/card-${lang}.png`;
+  const data = { '@context': 'https://schema.org', '@type': 'WebApplication', name: ctx.config.name, url, description: about, inLanguage: lang, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', image: card, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } };
+  return `<title>${esc(title)}</title>${tag('description', about, 'name')}<link rel="canonical" href="${esc(url)}">`
+    + LANGS.map(l => `<link rel="alternate" hreflang="${l}" href="${esc(base + page.paths[l])}">`).join('')
+    + (page.home ? `<link rel="alternate" hreflang="x-default" href="${esc(base)}/">` : '')
+    + tag('og:type', 'website') + tag('og:site_name', ctx.config.name) + tag('og:title', title) + tag('og:description', about) + tag('og:url', url)
+    + tag('og:locale', lang === 'es' ? 'es_CO' : 'en_US') + tag('og:image', card) + tag('og:image:width', '1200') + tag('og:image:height', '630') + tag('twitter:card', 'summary_large_image', 'name')
+    + (page.home ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : '');
+}
+const both = f => LANGS.reduce((o, l) => Object.assign(o, { [l]: f(l) }), {});
+const publicPage = (ctx, a) => ({ home: !a, paths: both(l => `/${l}${a && '/' + a}`), titles: both(l => STRINGS[l].seo[a || 'home'][0].replace('{app}', ctx.config.name)), about: both(l => STRINGS[l].seo[a || 'home'][1]) });
+
+const guidePath = (l, k) => `/${l}/ideas/${guides[l][k][0]}`;
+const guideLinks = l => Object.keys(guides[l]).map(k => `<li><a href="${guidePath(l, k)}">${esc(guides[l][k][1])}</a></li>`).join('');
+const askLink = (l, k, i) => `<a href="/${l}?ask=${k}&amp;n=${i}">${esc(QUESTIONS[l][k][3][i])}</a>`;
+function guidePage(ctx, lang, slug) {
+  const k = Object.keys(guides[lang]).find(x => guides[lang][x][0] === slug);
+  if (!k) throw new Bad(404, 'nothing');
+  const [, title, tips] = guides[lang][k], o = QUESTIONS[lang][k], w = STRINGS[lang];
+  const list = (tagName, items) => `<${tagName}>${items.map(i => `<li>${i}</li>`).join('')}</${tagName}>`;
+  return {
+    seo: { paths: both(l => guidePath(l, k)), titles: both(l => `${guides[l][k][1]} | ${ctx.config.name}`), about: both(l => `${QUESTIONS[l][k][3][0]} ${STRINGS[l].guideAbout}`) },
+    body: `<h1>${esc(title)}</h1><p>${esc(w.guideIntro)}</p><p><a class="go" href="/${lang}?ask=${k}&amp;n=0">${esc(w.guideGo)}</a></p>
+<h2>${esc(w.guideTips)}</h2>${list('ol', tips.map(esc))}<h2>${esc(w.guideQuestions)}</h2>${list('ul', o[3].map((q, i) => askLink(lang, k, i)))}`
+      + (o[2].length ? `<h2>${esc(w.afterTitle)}</h2>${list('ul', o[2].map(s => esc(s[0] + (s[2] && s[2].length ? ` ${s[2].join(', ')}.` : ''))))}` : '')
+      + `<h2>${esc(w.guideMore)}</h2><ul>${guideLinks(lang)}</ul>`,
+  };
+}
+const ideasBody = l => Object.keys(guides[l]).map(k => `<section><h2><a href="${guidePath(l, k)}">${esc(QUESTIONS[l][k][0])}</a></h2><p>${esc(guides[l][k][2][0])}</p><ul>${QUESTIONS[l][k][3].map((q, i) => `<li>${askLink(l, k, i)}</li>`).join('')}</ul></section>`).join('');
+
+function sitemap(base) {
+  const pages = PUBLIC.map(a => both(l => `/${l}${a && '/' + a}`)).concat(Object.keys(guides.en).map(k => both(l => guidePath(l, k))));
+  const links = p => LANGS.map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(base + p[l])}"/>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.map(p => LANGS.map(l => `<url><loc>${esc(base + p[l])}</loc>${links(p)}</url>`).join('\n')).join('\n')}\n</urlset>\n`;
 }
 
 async function route(ctx, req) {
-  const [a, b, c, d] = req.path.split('/').slice(1);
+  let parts = req.path.split('/').slice(1);
+  if (LANGS.includes(parts[0])) {
+    req.lang = parts[0];
+    parts = parts.slice(1);
+    if (!PUBLIC.includes(parts[0] || '')) throw new Bad(404, 'nothing');
+  }
+  const [a = '', b, c, d] = parts;
   if (a === 'api') {
     if (b === 'proposals') return proposals(ctx, req, c, d);
     if (b === 'inbox' && req.method === 'POST') return inbox(ctx, req);
@@ -421,10 +503,15 @@ async function route(ctx, req) {
     const body = await ctx.page(b);
     if (body) return { status: 200, type: /js$/.test(b) ? 'text/javascript' : 'text/css', body, cache: 'public, max-age=300' };
   }
+  if (a === 'static' && /^[\w-]+\.(png|svg)$/.test(b || '')) {
+    const body = await ctx.file(b);
+    if (body) return { status: 200, type: /png$/.test(b) ? 'image/png' : 'image/svg+xml', body, cache: 'public, max-age=86400' };
+  }
+  if (a === 'sitemap.xml') return { status: 200, type: 'application/xml', body: sitemap(ctx.config.url || req.origin) };
   if (a === 'ads.txt' && ctx.config.adsClient) {
     return { status: 200, type: 'text/plain', body: `google.com, ${ctx.config.adsClient.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n` };
   }
-  if (a === 'robots.txt') return { status: 200, type: 'text/plain', body: 'User-agent: *\nDisallow: /p/\nDisallow: /track/\nDisallow: /admin\nDisallow: /api/\n' };
+  if (a === 'robots.txt') return { status: 200, type: 'text/plain', body: `User-agent: *\nDisallow: /api/\n\nSitemap: ${ctx.config.url || req.origin}/sitemap.xml\n` };
   if (a === 'p') {
     // The title is filled in here so chat apps show a nice link preview.
     const p = await find(ctx, b);
@@ -433,9 +520,11 @@ async function route(ctx, req) {
     return renderPage(ctx, req, 'proposal.html', { lang, title: mails.inviteTitle(p, lang) });
   }
   if (a === 'outbox') return { status: 302, type: 'text/plain', body: '', headers: { Location: '/inbox' } };
+  if (a === 'ideas' && b && req.lang && !c) return renderPage(ctx, req, 'guide.html', guidePage(ctx, req.lang, b));
   if (Object.prototype.hasOwnProperty.call(PAGES, a) && (a === 'track' || !b)) {
     if (!a && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || 'bot')) await ctx.store.bump(today(), { visits: 1 });
-    return renderPage(ctx, req, PAGES[a]);
+    if (!PUBLIC.includes(a)) return renderPage(ctx, req, PAGES[a]);
+    return renderPage(ctx, req, PAGES[a], { seo: publicPage(ctx, a), body: a === 'ideas' ? ideasBody(detectLang(req)) : '' });
   }
   throw new Bad(404, 'nothing');
 }
@@ -454,12 +543,12 @@ async function handle(ctx, req) {
     status: res.status,
     body: res.body,
     headers: Object.assign({
-      'Content-Type': `${res.type}; charset=utf-8`,
+      'Content-Type': res.type.startsWith('image/') ? res.type : `${res.type}; charset=utf-8`,
       'Cache-Control': res.cache || 'no-store',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
-    }, res.headers),
+    }, res.noindex && { 'X-Robots-Tag': 'noindex' }, res.headers),
   };
 }
 

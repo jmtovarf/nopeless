@@ -5,7 +5,7 @@ const path = require('path');
 module.exports = function fileStore(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'store.json');
-  const db = Object.assign({ proposals: {}, counts: {}, hits: {}, payments: {}, suggestions: {} }, fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  const db = Object.assign({ proposals: {}, counts: {}, hits: {}, payments: {}, suggestions: {}, settings: {} }, fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
   const save = () => {
     fs.writeFileSync(file + '.tmp', JSON.stringify(db, null, 2));
     fs.renameSync(file + '.tmp', file);
@@ -66,6 +66,8 @@ module.exports = function fileStore(dir) {
       save();
       return true;
     },
+    setting: async key => db.settings[key] || null,
+    saveSetting: async (key, value) => { if (value) db.settings[key] = value; else delete db.settings[key]; save(); },
     purge: async (before, today) => {
       Object.keys(db.proposals).forEach(id => { if (db.proposals[id].createdAt < before) delete db.proposals[id]; });
       Object.keys(db.hits).forEach(k => { if (k.slice(0, 10) < today) delete db.hits[k]; });

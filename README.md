@@ -15,7 +15,7 @@ Settings live in `.env` (see `.env.example`). `/admin` asks for the `ADMIN_PASSW
 | `/p/:id` | The letter the recipient opens |
 | `/track/:id#key` | The sender's private page: share, follow, delete |
 | `/inbox` | Copies of the emails for questions made in this browser |
-| `/ideas` | Questions to borrow |
+| `/ideas` | Every question, and one advice page per occasion for search engines |
 | `/suggest` | Where anyone can suggest an idea |
 | `/admin` | Earnings, transfers to confirm, statistics and suggestions. Never anyone's letters |
 
@@ -69,6 +69,22 @@ Keys that start with `pub_test_` use Wompi's sandbox.
 3. To publish, run the Deploy workflow in GitHub's Actions tab with that tag. It needs the repository secrets `CLOUDFLARE_API_TOKEN`
    and `CLOUDFLARE_ACCOUNT_ID`.
 
+## What people can write
+
+Questions come only from `public/occasions.js`; the server accepts an occasion and a number, never a question. The line underneath, follow-ups,
+offers, names and secret are free text, checked against `src/words.js`. It is a word list, so it stops the obvious and not everything.
+
+## Colors
+
+Change the site's colors and each letter mood in `/admin`. They are saved in the database and used in pages, letters and emails.
+Combinations that are hard to read can't be saved. The defaults are in `public/palettes.js`.
+
+## Search engines
+
+Public pages live under `/en` and `/es`, with their own titles, descriptions and share pictures. `/sitemap.xml` lists them all. Once the site
+is online, set `APP_URL`, add the domain in Google Search Console and submit `https://your-domain.com/sitemap.xml`. Letters and private pages
+are kept out of search results.
+
 ## Limits built in
 
 Per visitor and day: 20 questions, 20 payment attempts, 5 suggestions, 10 emailed letters, 10 wrong admin passwords (off when running only on your computer).
@@ -77,8 +93,8 @@ Each letter can be emailed three times. Links are removed from text we email. Le
 ## Where things are
 
 - `src/app.js` routes and rules, `src/mail.js` emails, `src/store-file.js` and `src/store-d1.js` storage
-- `public/strings.js` sender's words, `public/letter-strings.js` recipient's words, `public/occasions.js` questions and ideas
+- `public/strings.js` sender's words, `public/letter-strings.js` recipient's words, `public/occasions.js` the questions, `src/guides.js` the advice pages
 - `src/payments.js` PayPal and Wompi, `migrations/` database tables, `test/` tests
 - `public/characters.js` the characters. To add one, give it a body there and list it in `SHAPES` in `src/app.js`
 - `public/scene.js` the letter and the five No styles, `public/flow.js` which follow-up comes next
-- Change the name with `APP_NAME`, and the colors at the top of `public/site.css` and `public/scene.css`
+- Change the name with `APP_NAME`, and the colors in `/admin`

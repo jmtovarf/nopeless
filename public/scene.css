@@ -1,10 +1,7 @@
+/* The moods' colors come from palettes.js and the admin panel. */
 /* The recipient's scene. Used full screen at /p/:id and inside the sender's live preview. */
 .scene{--field:#d9233c;--ground:#b01631;--heart:#ffb3c7;--shade:#f58fab;--line:#5a0c1e;--ink:#fff6f1;--btn:#fff6f1;--btnink:#8f1128;
   container-type:size;position:relative;overflow:hidden;height:100%;background:var(--field);color:var(--ink);font-family:Nunito,ui-rounded,system-ui,sans-serif;isolation:isolate}
-.scene[data-theme=lagoon]{--field:#1f6f78;--ground:#14505a;--heart:#ff8fa3;--shade:#e66a83;--line:#0a2228;--ink:#f6f1e4;--btn:#f6f1e4;--btnink:#12343b}
-.scene[data-theme=butter]{--field:#ffc93c;--ground:#f5a623;--heart:#e8334a;--shade:#c41f38;--line:#45101c;--ink:#45101c;--btn:#45101c;--btnink:#fff3d1}
-.scene[data-theme=night]{--field:#1c2457;--ground:#10163a;--heart:#ff7567;--shade:#e0524c;--line:#2b0d22;--ink:#fdf0e3;--btn:#fdf0e3;--btnink:#1c2457}
-.scene[data-theme=sky]{--field:#93d3f7;--ground:#56b06b;--heart:#f2465f;--shade:#cf2a47;--line:#3b0a1a;--ink:#10263f;--btn:#10263f;--btnink:#f2fbff}
 .scene *{box-sizing:border-box}
 .scene::before{content:"";position:absolute;z-index:-1;left:-30%;right:-30%;top:calc(var(--horizon,44) * 1cqh);height:150cqh;border-radius:50%/22%;background:var(--ground)}
 .stage{height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4cqh 24px 20px;overflow-y:auto}

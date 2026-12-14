@@ -28,21 +28,21 @@ const T = {
   es: {
     asked: (to, q) => `Le preguntaste a ${to}: "${q}"`,
     yesTitle: to => `¡${to} dijo que SÍ!`,
-    yes: (to, n) => (n ? `${to} dijo que sí, después de intentar el No ${n} ${n === 1 ? 'vez' : 'veces'}.` : `${to} dijo que sí sin siquiera probar el botón de No.`),
-    owe: 'Ahora le debes:',
+    yes: (to, n) => (n ? `${to} dijo que sí, después de darle al No ${n} ${n === 1 ? 'vez' : 'veces'}.` : `${to} dijo que sí sin siquiera tocar el botón de No.`),
+    owe: 'Ahora le quedas debiendo:',
     talkTitle: to => `${to} prefiere hablar primero`,
-    talk: to => `${to} no eligió sí ni no, y prefiere hablarlo contigo.`,
+    talk: to => `${to} no escogió ni sí ni no, y prefiere hablarlo contigo.`,
     noTitle: to => `${to} respondió tu pregunta`,
-    no: to => `Esta vez la respuesta es no. Preguntar fue valiente. Por favor respeta la respuesta de ${to}.`,
-    note: n => `Su nota: "${n}"`,
+    no: to => `Esta vez la respuesta es no. Preguntar fue de valientes. Por favor respeta la respuesta de ${to}.`,
+    note: n => `Te dejó una nota: "${n}"`,
     decide: 'Tú decides.',
     see: 'Ver la respuesta',
-    inviteTitle: p => `${p.to}, ${p.from} tiene una pregunta para ti`,
-    invite: p => [`Hola, ${p.to}:`, `${p.from} te escribió una carta con una sola pregunta adentro. Responder toma un minuto.`],
+    inviteTitle: p => `${p.to}, ${p.from} te tiene una pregunta`,
+    invite: p => [`Hola, ${p.to}:`, `${p.from} te escribió una carta con una sola pregunta adentro. Responderla toma un minuto.`],
     open: 'Abrir la carta',
-    readyTitle: to => `Tu carta para ${to} está lista`, ready: to => ['Tu pago está confirmado. ¡Gracias!', `Abre tu página privada para copiar el enlace, o enviárselo a ${to} por WhatsApp o correo.`], share: 'Compartir la carta',
-    why: (p, app) => `${p.from} le pidió a ${app} que te enviara esto. Si no conoces a esta persona, ignóralo y no te llegará nada más.`,
-    whySender: app => `Recibes esto porque dieron tu correo para recibir la respuesta en ${app}.`,
+    readyTitle: to => `Tu carta para ${to} está lista`, ready: to => ['Tu pago quedó confirmado. ¡Gracias!', `Abre tu página privada para copiar el enlace, o mándaselo a ${to} por WhatsApp o correo.`], share: 'Compartir la carta',
+    why: (p, app) => `${p.from} le pidió a ${app} que te mandara esto. Si no conoces a esta persona, ignóralo y no te va a llegar nada más.`,
+    whySender: app => `Te llegó este mensaje porque pusieron tu correo para recibir la respuesta en ${app}.`,
   },
 };
 const words = p => T[p.lang] || T.en;
@@ -53,10 +53,11 @@ function build(to, subject, lines, button, link, footer) {
     to, subject, button, link,
     text: paragraphs.join('\n\n'),
     full: `${paragraphs.join('\n\n')}\n\n${button}: ${link}\n\n${footer}`,
-    html: `<div style="background:#12343b;padding:32px 16px;font-family:Arial,sans-serif;color:#12343b"><div style="max-width:480px;margin:auto;background:#f6f1e4;border-radius:18px;padding:28px">
+    // The colors are the site's own, so they are filled in when the email goes out.
+    html: c => `<div style="background:${c.bg};padding:32px 16px;font-family:Arial,sans-serif;color:${c.deep}"><div style="max-width:480px;margin:auto;background:${c.paper};border-radius:18px;padding:28px">
 <h1 style="font-size:26px;line-height:1.2;margin:0 0 18px">${esc(subject)}</h1>${paragraphs.map(l => `<p style="font-size:16px;line-height:1.5;margin:0 0 14px">${esc(l).replace(/\n/g, '<br>')}</p>`).join('')}
-<p style="margin:24px 0 0"><a href="${esc(link)}" style="display:inline-block;background:#ff8fa3;color:#12343b;font-weight:bold;font-size:17px;text-decoration:none;padding:14px 26px;border-radius:99px">${esc(button)}</a></p></div>
-<p style="max-width:480px;margin:16px auto 0;font-size:13px;line-height:1.5;text-align:center;color:#f6f1e4">${esc(footer)}</p></div>`,
+<p style="margin:24px 0 0"><a href="${esc(link)}" style="display:inline-block;background:${c.accent};color:${c.on};font-weight:bold;font-size:17px;text-decoration:none;padding:14px 26px;border-radius:99px">${esc(button)}</a></p></div>
+<p style="max-width:480px;margin:16px auto 0;font-size:13px;line-height:1.5;text-align:center;color:${c.ink}">${esc(footer)}</p></div>`,
   };
 }
 

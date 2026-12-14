@@ -84,7 +84,7 @@
       const s = make(a || ['', 'choice']);
       steps.push(s); edited = true; drawSteps(); previewStep(s); $(`ask-${s.id}`).focus();
     } })));
-    $('suggest').hidden = !edited || !occasions()[val('occasion')][3].length;
+    $('reset').hidden = !edited || !occasions()[val('occasion')][2].length;
     fillConditions();
   }
 
@@ -92,7 +92,7 @@
   const read = () => ({
     lang: site.lang, occasion: val('occasion'),
     from: $('from').value.trim(), to: $('to').value.trim(), email: $('email').value.trim(),
-    question: $('question').value.trim(), message: $('message').value.trim(),
+    pick: +$('question').value, question: occasions()[val('occasion')][3][$('question').value], message: $('message').value.trim(),
     style: val('style'), theme: val('theme'), shape: val('shape'), secret: $('secret').value.trim(), plus: $('plusAnyway').checked, rounds: +$('rounds').value, offers: lines('offers', 5), steps: readSteps(),
   });
   function preview(startStep) {
@@ -101,7 +101,7 @@
     $('roundsBox').hidden = p.style === 'deal';
     drawPrice(p);
     $('roundsOut').textContent = p.rounds === 1 ? t('round1') : t('roundN', { n: p.rounds });
-    mountScene($('preview'), Object.assign(p, { plus: isPlus(p), from: p.from || 'Alex', to: p.to || 'Sam', question: p.question || t('samplePlaceholder') }), { preview: true, startStep, onAnswer: async a => a.value === 'yes' && p.secret });
+    mountScene($('preview'), Object.assign(p, { plus: isPlus(p), from: p.from || 'Alex', to: p.to || 'Sam' }), { preview: true, startStep, onAnswer: async a => a.value === 'yes' && p.secret });
   }
   const isPlus = p => !!site.config.plus && (p.plus || !!p.secret || CHARACTERS.find(c => c.key === p.shape).plus);
   // Says what the letter costs before anyone presses the button.
@@ -118,16 +118,17 @@
   const previewStep = s => preview(steps.indexOf(s));
 
   // Fills in the suggested words. Anything the sender already changed stays.
-  const typed = { question: false, message: false, secret: false, offers: false };
+  const typed = { message: false, secret: false, offers: false };
   function suggest(force) {
     const o = occasions()[val('occasion')];
-    if (force || !typed.question) { $('question').value = o[1]; typed.question = false; }
-    if (force || !typed.message) { $('message').value = o[2]; typed.message = false; }
+    const n = force ? 0 : Math.max(0, $('question').selectedIndex);
+    $('question').replaceChildren(...o[3].map((q, i) => el('option', { value: i, textContent: q, selected: i === n })));
+    if (force || !typed.message) { $('message').value = o[1]; typed.message = false; }
     if (!typed.offers) $('offers').value = t('offersText');
-    if (!edited) setSteps(o[3]); else drawSteps();
+    if (!edited) setSteps(o[2]); else drawSteps();
   }
 
-  const THEMES = { lagoon: ['#1f6f78', '#14505a', '#ff8fa3'], cherry: ['#d9233c', '#b01631', '#ffb3c7'], butter: ['#ffc93c', '#f5a623', '#e8334a'], night: ['#1c2457', '#10163a', '#ff7567'], sky: ['#93d3f7', '#56b06b', '#f2465f'] };
+  const THEMES = site.config.letters;
   const radio = (name, value, on, inner, cls) => `<label class="${cls || ''}"><input type="radio" name="${name}" value="${value}" id="${name}-${value}" ${on ? 'checked' : ''}>${inner}</label>`;
   function drawChoices() {
     const keep = (name, first) => { const c = document.querySelector(`input[name=${name}]:checked`); return c ? c.value : first; };
@@ -135,7 +136,7 @@
     $('occasions').innerHTML = Object.keys(occasions()).map(k => radio('occasion', k, k === occasion, occasions()[k][0])).join('');
     $('styles').innerHTML = Object.keys(STRINGS.en.styles).map(k => radio('style', k, k === style, `<b>${t(`styles.${k}.0`)}</b><small>${t(`styles.${k}.1`)}</small>`)).join('');
     $('cast').innerHTML = CHARACTERS.map(c => radio('shape', c.key, c.key === shape, `${character(c.key, 'hopeful')}<span>${t('shapes.' + c.key)}</span>${c.plus && site.config.plus ? `<span class="tag">${t('plus')}</span>` : ''}`)).join('');
-    $('themes').innerHTML = Object.keys(THEMES).map(k => radio('theme', k, k === theme, `<i style="--a:${THEMES[k][0]};--b:${THEMES[k][1]}"><svg viewBox="0 0 200 190"><path fill="${THEMES[k][2]}" d="M100 178C20 120 8 84 8 56C8 26 32 8 56 8C78 8 93 20 100 36C107 20 122 8 144 8C168 8 192 26 192 56C192 84 180 120 100 178Z"/></svg></i>${t('themes.' + k)}`, 'theme')).join('');
+    $('themes').innerHTML = Object.keys(THEMES).map(k => radio('theme', k, k === theme, `<i style="--a:${THEMES[k].field};--b:${THEMES[k].ground}"><svg viewBox="0 0 200 190"><path fill="${THEMES[k].heart}" d="M100 178C20 120 8 84 8 56C8 26 32 8 56 8C78 8 93 20 100 36C107 20 122 8 144 8C168 8 192 26 192 56C192 84 180 120 100 178Z"/></svg></i>${t('themes.' + k)}`, 'theme')).join('');
   }
   function drawMine() {
     const mine = site.mine();
@@ -144,25 +145,23 @@
   }
 
   $('steps').addEventListener('input', e => e.stopPropagation()); // the builder previews its own question
-  $('suggest').onclick = () => { edited = false; setSteps(occasions()[val('occasion')][3]); preview(); };
+  $('reset').onclick = () => { edited = false; setSteps(occasions()[val('occasion')][2]); preview(); };
   $('form').oninput = e => {
     if (e.target.id in typed) typed[e.target.id] = true;
-    if (e.target.name === 'occasion') { suggest(true); if (!$('question').value) $('question').focus(); }
+    if (e.target.name === 'occasion') suggest(true);
     if (e.target.id !== 'email') preview();
   };
 
   // A question picked on the ideas page.
-  const idea = new URLSearchParams(location.search).get('q');
+  const query = new URLSearchParams(location.search), idea = query.get('ask');
   let started = false;
   site.onLang(() => {
     drawChoices();
-    if (!started && idea) {
-      $('occasion-own').checked = true;
-      $('question').value = idea.slice(0, 140);
-      typed.question = true;
-    }
+    const chosen = !started && $(`occasion-${idea}`);
+    if (chosen) chosen.checked = true;
     started = true;
     suggest(false);
+    if (chosen && $('question').options[query.get('n')]) $('question').value = query.get('n');
     drawMine();
     $('secret').placeholder = t('secretHint');
     $('err').textContent = '';
@@ -173,7 +172,7 @@
     e.preventDefault();
     const p = read();
     const bad = steps.find(x => !x.ask.trim() || broken(x) || (x.type === 'choice' && choices(x).length < 2));
-    const checks = [['question', p.question, 'question'], ['from', p.from, 'names'], ['to', p.to, 'names'], ['email', $('email').validity.valid && p.email, 'email'], ['offers', p.style !== 'deal' || p.offers.length, 'offers']];
+    const checks = [['from', p.from, 'names'], ['to', p.to, 'names'], ['email', $('email').validity.valid && p.email, 'email'], ['offers', p.style !== 'deal' || p.offers.length, 'offers']];
     if (bad) {
       const [part, code] = !bad.ask.trim() ? ['ask', 'step_empty'] : broken(bad) ? ['only', 'step_condition'] : ['options', 'step_options'];
       checks.push([`${part}-${bad.id}`, false, code]);

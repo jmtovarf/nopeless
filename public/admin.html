@@ -1,7 +1,7 @@
 <!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>{{name}}</title>
+{{seo}}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/static/site.css"></head><body>
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/scene.css">{{colors}}</head><body>
 <header></header>
 <main class="admin"><h1 data-a="title"></h1>
 <form id="login" class="login" hidden><label class="f" for="pass"><span data-a="pass"></span><input type="password" id="pass" autocomplete="current-password"></label><button class="go" data-a="enter"></button><p class="err" id="err" role="alert"></p></form>
@@ -15,7 +15,8 @@
   <div class="two"><section><h2 data-a="funnel"></h2><div id="funnel"></div></section><section><h2 data-a="occasions"></h2><div id="occasions"></div></section></div>
   <section><h2 data-a="styles"></h2><div class="scroll"><table id="styles"></table></div></section>
   <section><h2 data-a="suggestions"></h2><ul class="rowlist" id="suggestions"></ul></section>
+  <section><h2 data-a="colors"></h2><p data-a="colorsSub"></p><form class="colorform" id="colorform"><b data-a="presets"></b><div class="presets" id="presets"></div><div class="palette" id="siteColors"></div><b data-a="moods"></b><div id="moodColors"></div><p class="err" id="colorErr" role="status"></p><div class="buttons"><button class="btn" id="saveColors" data-a="saveColors"></button><button type="button" class="quiet" id="resetColors" data-a="resetColors"></button></div></form></section>
   <section><h2 data-a="setup"></h2><ul class="setup" id="setup"></ul></section>
 </div></main>
 <footer></footer>
-<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/occasions.js"></script><script src="/static/admin.js"></script>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/site.js"></script><script src="/static/palettes.js"></script><script src="/static/flow.js"></script><script src="/static/letter-strings.js"></script><script src="/static/characters.js"></script><script src="/static/scene.js"></script><script src="/static/occasions.js"></script><script src="/static/admin.js"></script>

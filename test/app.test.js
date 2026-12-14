@@ -19,7 +19,7 @@ function setup(env = {}, http = async () => { throw new Error('no network in tes
   const ctx = {
     store: fileStore(fs.mkdtempSync(path.join(os.tmpdir(), 'nopeless-'))),
     page: async f => { const p = path.join(__dirname, '../public', f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; },
-    sendMail: async m => { mails.push(m); }, http, base64: s => Buffer.from(s).toString('base64'),
+    sendMail: async m => { mails.push(m); }, http, file: async f => fs.readFileSync(path.join(__dirname, '../public', f)), base64: s => Buffer.from(s).toString('base64'),
     random: n => crypto.randomBytes(n).toString('hex'), hash: async s => sha(s), config: readConfig(env),
   };
   const call = async (method, url, body, headers = {}) => {
@@ -29,7 +29,7 @@ function setup(env = {}, http = async () => { throw new Error('no network in tes
     return { status: r.status, body: /json/.test(r.headers['Content-Type']) ? JSON.parse(r.body) : r.body };
   };
   const letter = async more => {
-    const { body } = await call('POST', '/api/proposals', Object.assign({ from: 'Ana', to: 'Leo', email: 'ana@example.com', question: 'Dinner?', style: 'sure', rounds: 2 }, more));
+    const { body } = await call('POST', '/api/proposals', Object.assign({ from: 'Ana', to: 'Leo', email: 'ana@example.com', occasion: 'date', pick: 0, style: 'sure', rounds: 2 }, more));
     return Object.assign(body, { x: { 'x-key': body.key } });
   };
   const track = async l => (await call('GET', `/api/proposals/${l.id}/track`, null, l.x)).body;
@@ -164,12 +164,72 @@ test('suggestions are stored for the admin, and bots are ignored', async () => {
 });
 
 test('English and Spanish have the same texts, and every character is known to the server', () => {
-  global.window = {};
-  ['strings', 'letter-strings', 'characters'].forEach(f => require(`../public/${f}.js`));
+  global.window = { STRINGS: require('../public/strings.js').STRINGS };
+  ['letter-strings', 'characters'].forEach(f => require(`../public/${f}.js`));
   const keys = (o, p = '') => Object.keys(o).flatMap(k => (o[k] && typeof o[k] === 'object' ? keys(o[k], `${p}${k}.`) : p + k)).sort();
   for (const n of ['STRINGS', 'LETTER']) assert.deepEqual(keys(window[n].en), keys(window[n].es));
   const src = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
   const listed = n => src.match(new RegExp(`const ${n} = (\\[.*?\\])`))[1].match(/\w+/g);
   assert.deepEqual(window.CHARACTERS.map(c => c.key), listed('SHAPES'));
   assert.deepEqual(window.CHARACTERS.filter(c => c.plus).map(c => c.key), listed('PLUS_SHAPES'));
+});
+
+test('only ready-made questions can be asked, and other texts are checked for rude words', async () => {
+  const { call } = setup();
+  const make = b => call('POST', '/api/proposals', Object.assign({ from: 'Ana', to: 'Leo', email: 'a@example.com', occasion: 'date', pick: 1, style: 'sure', rounds: 1 }, b));
+  const { body } = await make({ question: 'Something else entirely', lang: 'es' });
+  assert.equal((await call('GET', `/api/proposals/${body.id}`)).body.question, '¿Un tintico el sábado? Yo invito');
+  for (const pick of [99, -1, 'length', undefined, null, 1.5]) assert.equal((await make({ pick })).body.error, 'question', String(pick));
+  const rude = [{ message: 'Let’s f.u.c.k' }, { secret: 'send nudes' }, { to: 'Put4' }, { steps: [{ ask: '¿Sexo?', type: 'text' }] }, { steps: [{ ask: 'Pick', type: 'choice', options: ['Tea', 'pooorno'] }] }, { style: 'deal', offers: ['Una malparida cena'] }];
+  for (const b of rude) assert.equal((await make(b)).body.error, 'rude', JSON.stringify(b));
+  for (const message of ['Computadora, disputa, análisis y Scunthorpe', 'Me matas de risa, marica']) assert.equal((await make({ message })).status, 201);
+});
+
+test('both languages list the same questions, follow-ups and advice pages', () => {
+  const { OCCASIONS: o } = require('../public/occasions.js'), g = require('../src/guides.js'), rude = require('../src/words.js');
+  assert.deepEqual(Object.keys(o.en), Object.keys(o.es));
+  for (const k of Object.keys(o.en)) {
+    assert.equal(o.en[k][3].length, o.es[k][3].length, k);
+    assert.deepEqual(o.en[k][2].map(s => [s[1], (s[2] || []).length, s[3]]), o.es[k][2].map(s => [s[1], (s[2] || []).length, s[3]]), k);
+    assert.ok(g.en[k] && g.es[k], k);
+  }
+  assert.equal(rude(JSON.stringify(o)), undefined);
+});
+
+test('colors: only the admin changes them, unreadable ones are refused, and pages use them', async () => {
+  const s = setup(ENV);
+  const palettes = require('../public/palettes.js');
+  const colors = palettes.complete({ site: palettes.SITE.dusk });
+  assert.equal((await s.call('POST', '/api/admin/colors', colors)).status, 401);
+  assert.equal((await s.call('POST', '/api/admin/colors', { site: { bg: '#ffffff', ink: '#eeeeee' } }, s.admin)).body.error, 'contrast');
+  colors.letters.sky.field = 'red}</style><script>';
+  assert.equal((await s.call('POST', '/api/admin/colors', colors, s.admin)).status, 200);
+  const page = (await s.call('GET', '/en')).body;
+  assert.ok(page.includes('--bg:#3a1d5c') && !page.includes('red}'));
+  const l = await s.letter();
+  await s.call('POST', `/api/proposals/${l.id}/answer`, { value: 'no', nos: 0 });
+  assert.ok(s.mails[0].html.includes('#3a1d5c'));
+  await s.call('POST', '/api/admin/colors', { reset: true }, s.admin);
+  assert.ok((await s.call('GET', '/en')).body.includes('--bg:#12343b'));
+});
+
+test('search engines get both languages, real text and a sitemap whose pages all work', async () => {
+  const { call, letter } = setup({ APP_URL: 'https://nopeless.test' });
+  const map = (await call('GET', '/sitemap.xml')).body;
+  const urls = [...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace('https://nopeless.test', ''));
+  assert.equal(urls.length, 36);
+  const titles = new Set();
+  for (const u of urls) {
+    const r = await call('GET', u);
+    assert.equal(r.status, 200, u);
+    assert.ok(r.body.includes(`<link rel="canonical" href="https://nopeless.test${u}">`), u);
+    assert.ok(r.body.includes(`<html lang="${u.slice(1, 3)}"`), u);
+    assert.ok(!/{{|undefined|noindex/.test(r.body), u);
+    titles.add(r.body.match(/<title>(.*?)<\/title>/)[1]);
+  }
+  assert.equal(titles.size, 36);
+  assert.ok((await call('GET', '/es')).body.includes('>Haz la gran pregunta.'));
+  assert.equal((await call('GET', '/es/ideas/nope')).status, 404);
+  assert.equal((await call('GET', '/es/admin')).status, 404);
+  for (const u of ['/admin', '/inbox', `/p/${(await letter()).id}`]) assert.match((await call('GET', u)).body, /noindex/);
 });

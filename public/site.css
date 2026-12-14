@@ -1,6 +1,8 @@
 /* Sender-side pages: create, track, outbox. */
-/* Teal page, cream paper, pink accent. --ink is text on the page, --deep is text on paper, --berry is for charts on paper. */
-:root{color-scheme:light;--bg:#12343b;--ink:#f6f1e4;--accent:#ff8fa3;--deep:#12343b;--paper:#f6f1e4;--inset:#e2dccb;--panel:#1d4750;--rule:#2f5c65;--berry:#cf3f5e}
+/* The first six colors are replaced by the ones chosen in the admin panel. --ink is text on the page, --on is text on the accent,
+   --deep is text on paper, --berry is for charts on paper. */
+:root{color-scheme:light;--bg:#12343b;--ink:#f6f1e4;--accent:#ff8fa3;--on:#12343b;--deep:#12343b;--paper:#f6f1e4;--berry:#cf3f5e;
+  --inset:color-mix(in srgb,var(--deep) 9%,var(--paper));--panel:color-mix(in srgb,var(--ink) 8%,var(--bg));--rule:color-mix(in srgb,var(--ink) 20%,var(--bg))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.logo{font-family:"Bagel Fat One",ui-rounded,system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
@@ -28,7 +30,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
 .cards label{display:grid;align-content:start;gap:3px;padding:14px 16px;border-radius:16px}
 .cards b{font-size:18px;font-weight:800}
-label:has(>:checked):not(.theme,.check){background:var(--accent);color:var(--deep)}
+label:has(>:checked):not(.theme,.check){background:var(--accent);color:var(--on)}
 label:has(>:focus-visible):not(.f,.check){outline:3px solid var(--accent);outline-offset:2px}
 .themes{display:flex;gap:12px;flex-wrap:wrap}
 .theme{position:relative;cursor:pointer;display:grid;gap:5px;justify-items:center;font-size:14px;font-weight:800}
@@ -37,8 +39,8 @@ label:has(>:focus-visible):not(.f,.check){outline:3px solid var(--accent);outlin
 .theme:has(:checked) i{outline:4px solid var(--ink);outline-offset:2px}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
 .go,.btn{font:800 17px/1.2 Nunito,system-ui,sans-serif;min-height:48px;padding:12px 22px;border-radius:999px;border:2.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.go{background:var(--accent);border-color:var(--accent);color:var(--deep);font-size:19px;min-height:58px}
-.err{color:#ffc2cd;font-weight:800}.err:empty{display:none}
+.go{background:var(--accent);border-color:var(--accent);color:var(--on);font-size:19px;min-height:58px}
+.err{color:color-mix(in srgb,var(--accent) 45%,var(--ink));font-weight:800}.err:empty{display:none}
 aside{position:sticky;top:16px;display:grid;gap:10px;text-align:center}
 .phone{height:min(720px,calc(100vh - 90px));min-height:520px;border:10px solid #071b20;border-radius:44px;overflow:hidden;background:#071b20}
 .phone .scene{border-radius:33px}
@@ -103,7 +105,7 @@ main>h1+p{margin-top:12px;max-width:65ch}
 .tiles b{font:700 36px/1.2 Nunito,system-ui,sans-serif}
 .chart{background:var(--paper);color:var(--deep);border-radius:18px;padding:26px 20px 14px 56px}
 .plot{position:relative;height:220px}
-.tick{position:absolute;left:-44px;right:0;height:0;border-bottom:1px solid #ddd6c4;line-height:0;font-size:13px}
+.tick{position:absolute;left:-44px;right:0;height:0;border-bottom:1px solid color-mix(in srgb,var(--deep) 14%,var(--paper));line-height:0;font-size:13px}
 .cols{position:absolute;inset:0;display:flex;align-items:stretch}
 .col{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
 .col i{display:block;width:100%;max-width:24px;background:var(--berry);border-radius:4px 4px 0 0}
@@ -113,7 +115,7 @@ main>h1+p{margin-top:12px;max-width:65ch}
 summary{cursor:pointer;font-weight:800;padding:10px 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;background:var(--paper);color:var(--deep);border-radius:14px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:10px 14px;border-bottom:1px solid #ddd6c4;white-space:nowrap}
+th,td{text-align:right;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--deep) 14%,var(--paper));white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px 56px}
 .two section{align-content:start}
@@ -128,9 +130,9 @@ th:first-child,td:first-child{text-align:left}
 .cast label{position:relative;cursor:pointer;background:var(--paper);color:var(--deep);border-radius:16px;padding:10px 8px 8px;display:grid;justify-items:center;gap:2px;font-size:15px;font-weight:800;--heart:#e8334a;--shade:#b9182f;--line:#0a2228}
 .cast input{position:absolute;opacity:0}
 .cast svg{width:74px;height:68px}
-.cast label:has(:checked){background:#bfe3df}
+.cast label:has(:checked){background:color-mix(in srgb,var(--accent) 40%,var(--paper))}
 .tag{display:inline-block;background:var(--deep);color:var(--paper);border-radius:99px;font-size:13px;font-weight:800;padding:1px 9px;vertical-align:2px}
-h2 .tag,label.f .tag{background:var(--accent);color:var(--deep);font-family:Nunito,system-ui,sans-serif}
+h2 .tag,label.f .tag{background:var(--accent);color:var(--on);font-family:Nunito,system-ui,sans-serif}
 .price{background:var(--panel);border-radius:18px;padding:16px 20px;display:grid;gap:4px}
 .pay{display:grid;gap:12px;background:var(--panel);border-radius:18px;padding:20px}
 .pay .btn{justify-content:space-between;gap:12px;text-align:left;width:100%}
@@ -146,3 +148,13 @@ h2 .tag,label.f .tag{background:var(--accent);color:var(--deep);font-family:Nuni
 #earned{grid-template-columns:repeat(4,1fr)}
 #earned b{font-size:clamp(20px,2.6vw,30px);white-space:nowrap}
 @media(max-width:700px){#earned{grid-template-columns:repeat(2,1fr)}}
+/* advice pages */
+.guide{display:grid;gap:18px;max-width:760px}.guide h2{margin-top:14px}.guide ul,.guide ol{margin:0;padding-left:22px;display:grid;gap:8px}.guide a.go{display:inline-block;text-decoration:none}
+/* colors in the admin panel */
+.presets{display:flex;flex-wrap:wrap;gap:10px}
+.presets button{display:flex;gap:8px;align-items:center}.presets i,.swatches i{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:inline-block}
+.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;background:var(--panel);border-radius:18px;padding:16px;align-items:end}
+.palette label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.palette input{width:100%;height:44px;padding:3px;border:0;border-radius:12px;background:var(--paper);cursor:pointer}
+.palette .scene{grid-column:1/-1;height:330px;border-radius:14px}
+.colorform{display:grid;gap:18px}.colorform details{border-top:1px solid var(--rule);padding-top:14px}.colorform summary{cursor:pointer;font-weight:800;margin-bottom:12px}

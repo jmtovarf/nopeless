@@ -12,6 +12,7 @@ const http = async (method, url, headers, body) => {
 const context = env => ({
   store: d1Store(env.DB),
   page: async name => { const r = await env.ASSETS.fetch(`https://assets.local/${name}`); return r.ok ? r.text() : null; },
+  file: async name => { const r = await env.ASSETS.fetch(`https://assets.local/${name}`); return r.ok ? r.arrayBuffer() : null; },
   sendMail: env.RESEND_API_KEY && env.MAIL_FROM ? mail.resend(http, env.RESEND_API_KEY, env.MAIL_FROM) : null,
   http,
   base64: s => btoa(s),

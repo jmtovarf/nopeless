@@ -25,7 +25,7 @@ window.LETTER = {
     okay: 'That’s okay. Really.', noGames: n => `No more games. ${n} gets your honest answer.`, isNo: 'It’s a no', talk: 'Let’s talk first',
     done: { yes: n => ['Sent. Go celebrate!', `${n} is probably jumping up and down right now.`], no: () => ['Your answer is sent.', 'Thank you for being honest. That’s kind too.'], talk: n => ['Your answer is sent.', `${n} knows you’d like to talk first.`] },
     secret: n => `A secret from ${n}, only for a yes`, again: 'Play again', yourTurn: 'Ask someone a question too',
-    play: 'Play our song', certificate: 'See your certificate',
+    play: 'Play our song', stop: 'Close the song', certificate: 'See your certificate',
     report: 'Report this letter', reportTitle: 'Report this letter', reportWhy: 'What’s wrong?', reasons: { bothers: 'It bothers or scares me', spam: 'It’s spam or a scam', other: 'Something else' }, reportNote: 'Anything else we should know (optional)', reportSend: 'Send report', reportCancel: 'Cancel', reportDone: 'Thank you. We’ll review it, and remove the letter if it breaks our rules. You don’t have to answer it.',
   },
   es: {
@@ -53,7 +53,7 @@ window.LETTER = {
     okay: 'No pasa nada. De verdad.', noGames: n => `Se acabó el juego. A ${n} le llega tu respuesta sincera.`, isNo: 'Es un no', talk: 'Hablemos primero',
     done: { yes: n => ['Enviado. ¡A celebrar!', `Seguro que ${n} está saltando de la dicha.`], no: () => ['Tu respuesta ya se envió.', 'Gracias por tu sinceridad. Eso también es cariño.'], talk: n => ['Tu respuesta ya se envió.', `${n} ya sabe que prefieres hablar primero.`] },
     secret: n => `Un secreto de ${n}, solo para un sí`, again: 'Jugar otra vez', yourTurn: 'Haz tú también una pregunta',
-    play: 'Escuchar nuestra canción', certificate: 'Ver tu certificado',
+    play: 'Escuchar nuestra canción', stop: 'Cerrar la canción', certificate: 'Ver tu certificado',
     report: 'Reportar esta carta', reportTitle: 'Reportar esta carta', reportWhy: '¿Qué pasa?', reasons: { bothers: 'Me molesta o me asusta', spam: 'Es spam o una estafa', other: 'Otra cosa' }, reportNote: 'Algo más que debamos saber (opcional)', reportSend: 'Enviar reporte', reportCancel: 'Cancelar', reportDone: 'Gracias. La vamos a revisar y la quitamos si rompe nuestras reglas. No tienes que responderla.',
   },
 };

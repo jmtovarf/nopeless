@@ -28,8 +28,12 @@
         const frame = h('iframe', { src: player.src, title: t.play, loading: 'lazy' });
         frame.height = player.height;
         frame.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+        // Closing removes the player, which also stops the song.
+        const close = h('button', { type: 'button', className: 'close', textContent: '×', onclick: () => { music.classList.remove('on'); music.replaceChildren(play); play.focus(); } });
+        close.setAttribute('aria-label', t.stop);
         music.classList.add('on');
-        music.replaceChildren(frame);
+        music.replaceChildren(frame, close);
+        close.focus();
       } });
       music.append(play);
     }

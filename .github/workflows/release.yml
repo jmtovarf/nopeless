@@ -1,0 +1,26 @@
+# Once staging is merged to master: test it, tag it and write the release notes. Nothing is published here.
+# The tag is the version in package.json, or the next patch number when that one is already used.
+name: Release
+on:
+  push:
+    branches: [master]
+concurrency: release
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  tag:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sh scripts/next-tag.sh)
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Nopeless $tag" --generate-notes

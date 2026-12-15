@@ -20,13 +20,20 @@
     header.replaceChildren(el('a', { className: 'logo', href: `/${lang}`, textContent: config.name }),
       el('nav', {}, ...(home ? [] : [link('', 'ask')]), link('/ideas', 'ideas'), el('a', { href: '/inbox', textContent: t('inbox') }),
         el('button', { type: 'button', className: 'quiet', id: 'lang', lang: lang === 'es' ? 'en' : 'es', textContent: t('other'), onclick: () => setLang(lang === 'es' ? 'en' : 'es') })));
-    if (footer) footer.replaceChildren(el('span', { textContent: t('tagline') }), link('/suggest', 'suggest'), link('/privacy', 'privacy'), ...(config.contact ? [el('a', { href: `mailto:${config.contact}`, textContent: config.contact })] : []));
+    if (footer) footer.replaceChildren(el('span', { textContent: t('tagline') }), regions(), link('/suggest', 'suggest'), link('/privacy', 'privacy'), ...(config.contact ? [el('a', { href: `mailto:${config.contact}`, textContent: config.contact })] : []));
+  }
+  // Where the app works: two flags and a line, in the footer and on the home page.
+  function regions() {
+    const flag = (c, name) => el('img', { src: `/static/flag-${c}.svg`, alt: name, width: 22, height: 15 });
+    return el('span', { className: 'regions' }, flag('us', 'US'), flag('co', 'CO'), el('span', { textContent: t('regions') }));
   }
   const listeners = [];
   function apply() {
     document.documentElement.lang = lang;
     if (config.titles) document.title = config.titles[lang];
     chrome();
+    const where = document.getElementById('where');
+    if (where) where.replaceChildren(regions());
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
     listeners.forEach(f => f(lang));
   }

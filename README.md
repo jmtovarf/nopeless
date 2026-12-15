@@ -50,13 +50,13 @@ Keys that start with `pub_test_` use Wompi's sandbox.
 
 ## Work on it
 
-The automation in steps 2 and 3 is not on GitHub yet. Until it is, run `npm test` and tag by hand:
-`git tag $(sh scripts/next-tag.sh) && git push --tags`.
+Branches: `staging` is published to the staging site on every push, `master` is the released code, and production goes live
+only when you run the Production workflow. Setup and details are in [DEPLOY.md](DEPLOY.md#branches-and-automatic-deployments).
 
-1. Make a branch, change things, run `npm test`, and open a pull request to `main`.
-2. Merging tests the result and creates a tag and a release. It uses the version in `package.json`, or the next patch number.
-3. To publish, run the Deploy workflow in GitHub's Actions tab with that tag. It needs the repository secrets `CLOUDFLARE_API_TOKEN`
-   and `CLOUDFLARE_ACCOUNT_ID`.
+1. Make a branch from `staging`, change things, run `npm test`, and open a pull request to `staging`.
+2. Merging publishes it to the staging site. When it looks right, open a pull request from `staging` to `master`.
+3. Merging to `master` tests it and creates a tag and a release, using the version in `package.json` or the next patch number.
+4. To go live, run the Production workflow in the Actions tab with that tag.
 
 ## What people can write
 

@@ -1,0 +1,29 @@
+# Every push to the staging branch is tested and published to the staging site.
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the "staging" environment (Settings > Environments).
+name: Staging
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+concurrency: staging
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://nopeless-staging.jmtovarf.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: npm ci
+      - run: npm run migrate:staging
+      - run: npm run deploy:staging

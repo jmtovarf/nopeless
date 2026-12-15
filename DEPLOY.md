@@ -164,13 +164,38 @@ You confirm each transfer in `/admin` after finding it in your bank app.
 
 On your computer, set `SITE_URL=https://your-domain.com` and `SITE_ADMIN_PASSWORD` in `.env`. The weekly review then reads the live suggestions.
 
+## Branches and automatic deployments
+
+| Branch | What happens on GitHub |
+|---|---|
+| a branch of your own | Pull requests run the tests |
+| `staging` | Every push is tested, migrated and published to the staging site |
+| `master` | Every push is tested and gets a version tag and release notes. Nothing goes live |
+| a tag, such as `v0.6.0` | Goes live only when you run the Production workflow by hand |
+
+Set it up once:
+
+1. **Cloudflare token.** In the Cloudflare dashboard open My Profile > API Tokens > Create Token, and use the
+   **Edit Cloudflare Workers** template. Under Permissions add one more line: Account > **D1** > Edit.
+   Under Account Resources choose your account; under Zone Resources choose All zones (or only your domain, once you have it).
+   Create it and copy the token: Cloudflare shows it only once.
+2. **Account ID.** Workers & Pages > Overview shows it on the right, or run `npx wrangler whoami`.
+3. **GitHub environments.** In the repository open Settings > Environments > New environment and create `staging`.
+   Add two environment secrets: `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`.
+4. Create a second environment, `production`, with the same two secrets. Tick **Required reviewers** and add yourself,
+   so nothing goes live without your click. Under Deployment branches and tags choose Selected, and add the tag rule `v*`.
+5. **Protect the branches (optional).** Settings > Rules > Rulesets > New branch ruleset for `master` and `staging`:
+   require a pull request and the Test check, and block force pushes.
+
 ## Publish a new version
 
-1. Run `npm test`. If `migrations/` has a new file, run `npm run migrate:staging`.
-2. Run `npm run deploy:staging` and try the change there, on a phone too.
-3. Merge to `main` and tag it.
-4. If `migrations/` has a new file, save a backup and run `npm run migrate`.
-5. Run `npm run deploy`.
+1. Make a branch from `staging`, change things, run `npm test`, and open a pull request to `staging`.
+2. Merge it: GitHub publishes it to the staging site. Try it there, on a phone too.
+3. Open a pull request from `staging` to `master` and merge it: GitHub tags the version.
+4. If `migrations/` has a new file, save a backup (see below).
+5. In the Actions tab open **Production** > Run workflow, type the tag and approve it.
+
+Without GitHub, the same by hand: `npm run deploy:staging`, then `npm run migrate` and `npm run deploy`.
 
 If something breaks, go back to the previous version. This does not undo database changes:
 

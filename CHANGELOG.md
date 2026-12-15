@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Flags and a line saying the app works in the United States and Colombia.
+- Branches `staging` and `master`: staging is published on every push, production only by hand.
+
 ## 0.5.0
 
 - A staging site with its own database, a label, no search engines and test payments only.

@@ -1,0 +1,30 @@
+# Publishes a released version to the live site, only when you press "Run workflow" in the Actions tab.
+# Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the "production" environment (Settings > Environments),
+# where you can also require your own approval before it runs.
+name: Production
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version to publish, for example v0.6.0
+        required: true
+concurrency: production
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: npm ci
+      - run: npm test
+      - run: npm run migrate
+      - run: npm run deploy

@@ -1,7 +1,7 @@
 // Everything the sender reads. {x} is filled in by t('key', { x }).
 (typeof module === 'object' ? module.exports : window).STRINGS = {
   en: {
-    inbox: 'Demo inbox', ideas: 'Ideas', privacy: 'Privacy', other: 'Español', ask: 'Ask a question', tagline: 'One question, one link, one honest answer.',
+    inbox: 'Demo inbox', ideas: 'Ideas', privacy: 'Privacy', other: 'Español', ask: 'Ask a question', tagline: 'One question, one link, one honest answer.', regions: 'Works in the United States and Colombia',
     homeTitle: 'Ask the big question. Make No hard work.', homeSub: 'Pick it, share the link, and get the answer by email.',
     yours: 'Your questions', what: 'What are you asking?', question: 'Pick your question', message: 'A line underneath (optional)',
     who: 'Who is it for?', from: 'Your name', to: 'Their name', email: 'Email that gets the answer',
@@ -40,7 +40,7 @@
       not_ready: 'This letter isn’t ready yet. Ask the person who sent it.', already_paid: 'This letter is already paid for.', pay_failed: 'We couldn’t start the payment. Try again, or pick another way.', suggestion_short: 'Tell us a little more, at least 10 characters.', already: 'This question was already answered.', too_many: 'That’s a lot for one day. Try again tomorrow.', invite_limit: 'This letter was already emailed three times.', mail_failed: 'The email could not be sent. Share the link instead.', private: 'This page needs its full private link.', no_link: 'This letter doesn’t exist or was deleted.', nothing: 'There’s nothing here.', server: 'Something broke on our side. Try again.', bad_request: 'Something was missing. Try again.', network: 'No connection. Nothing was sent yet, please try again.' },
   },
   es: {
-    inbox: 'Correos de prueba', ideas: 'Ideas', privacy: 'Privacidad', other: 'English', ask: 'Hacer una pregunta', tagline: 'Una pregunta, un enlace, una respuesta sincera.',
+    inbox: 'Correos de prueba', ideas: 'Ideas', privacy: 'Privacidad', other: 'English', ask: 'Hacer una pregunta', tagline: 'Una pregunta, un enlace, una respuesta sincera.', regions: 'Funciona en Estados Unidos y Colombia',
     homeTitle: 'Haz la gran pregunta. Decirte que No va a estar difícil.', homeSub: 'Escoge la pregunta, manda el enlace y la respuesta te llega al correo.',
     yours: 'Tus preguntas', what: '¿Qué quieres preguntar?', question: 'Escoge la pregunta', message: 'Una frase debajo (opcional)',
     who: '¿Para quién es?', from: 'Tu nombre', to: 'Su nombre', email: 'Correo donde te llega la respuesta',

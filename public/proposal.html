@@ -2,7 +2,7 @@
 <title>{{title}}</title><meta property="og:title" content="{{title}}"><meta property="og:site_name" content="{{name}}"><meta property="og:description" content="{{about}}"><meta property="og:image" content="{{base}}/static/card-{{lang}}.png"><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="/static/scene.css">{{colors}}<style>html,body{height:100%;margin:0}</style></head><body><header hidden></header><main id="scene" class="scene"></main>
-<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/letter-strings.js"></script><script src="/static/flow.js"></script><script src="/static/characters.js"></script><script src="/static/scene.js"></script><script>
+<script>window.CONFIG={{config}}</script><script src="/static/strings.js"></script><script src="/static/letter-strings.js"></script><script src="/static/flow.js"></script><script src="/static/song.js"></script><script src="/static/characters.js"></script><script src="/static/scene.js"></script><script>
 {
   // The letter stays in the language it was written in.
   const errors = STRINGS[CONFIG.lang].errors;
@@ -14,7 +14,30 @@
   };
   fetch(url).then(r => r.json()).then(p => mountScene(document.getElementById('scene'), p, {
     onOpen: () => post('/open', {}).catch(() => {}),
-    onAnswer: a => post('/answer', a).then(d => d.secret),
+    onAnswer: a => post('/answer', a),
   }));
+
+  // Anyone who receives a letter can report it. It goes to the owner's admin panel.
+  const t = LETTER[CONFIG.lang] || LETTER.en;
+  const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const box = make('dialog', { className: 'reportbox' });
+  const error = make('p', { className: 'err' });
+  error.setAttribute('role', 'alert');
+  const note = make('textarea', { rows: 3, maxLength: 400, id: 'reportNote' });
+  const form = make('form', { method: 'dialog' }, make('h2', { textContent: t.reportTitle }),
+    make('fieldset', {}, make('legend', { textContent: t.reportWhy }), ...Object.keys(t.reasons).map((k, i) => make('label', {}, make('input', { type: 'radio', name: 'reason', value: k, checked: i === 0 }), t.reasons[k]))),
+    make('label', { htmlFor: 'reportNote', textContent: t.reportNote, style: 'display:block' }), note, error,
+    make('div', { className: 'row' }, make('button', { className: 'main', textContent: t.reportSend }), make('button', { type: 'button', textContent: t.reportCancel, onclick: () => box.close() })));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const send = form.querySelector('.main');
+    send.disabled = true; error.textContent = '';
+    try {
+      await post('/report', { reason: form.reason.value, note: note.value });
+      form.replaceChildren(make('h2', { textContent: t.reportTitle }), make('p', { textContent: t.reportDone }), make('div', { className: 'row' }, make('button', { type: 'button', className: 'main', textContent: 'OK', onclick: () => box.close() })));
+    } catch (err) { error.textContent = err.message; send.disabled = false; }
+  };
+  box.append(form);
+  document.body.append(box, make('button', { type: 'button', className: 'report', textContent: t.report, onclick: () => box.showModal() }));
 }
 </script></body></html>

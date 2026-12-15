@@ -1,0 +1,13 @@
+<!doctype html><html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/static/scene.css"><link rel="stylesheet" href="/static/certificate.css">{{colors}}</head><body>
+<main class="certpage">{{body}}</main>
+<script>window.CONFIG={{config}}</script><script src="/static/characters.js"></script><script>
+{
+  // The character who asked, celebrating, inside the seal.
+  const cert = document.querySelector('.cert');
+  document.getElementById('seal').innerHTML = character(cert.dataset.shape, 'party');
+  document.getElementById('print').onclick = () => print();
+}
+</script></body></html>

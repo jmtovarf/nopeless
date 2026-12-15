@@ -1,4 +1,4 @@
-// The three emails the app sends, in English and Spanish, and the provider that delivers them.
+// The emails the app sends, in English and Spanish, and the provider that delivers them.
 const flow = require('../public/flow.js');
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -22,6 +22,8 @@ const T = {
     invite: p => [`Hi ${p.to},`, `${p.from} wrote you a letter with one question inside. It takes a minute to answer.`],
     open: 'Open the letter',
     readyTitle: to => `Your letter for ${to} is ready`, ready: to => ['Your payment is confirmed. Thank you!', `Open your private page to copy the link, or send it to ${to} by WhatsApp or email.`], share: 'Share the letter',
+    openedTitle: to => `${to} just opened your letter`, opened: to => [`${to} opened your letter a moment ago. Fingers crossed!`, 'We\'ll email you again as soon as the answer arrives.'], watch: 'Watch for the answer',
+    certificateLine: 'Your Plus letter comes with a certificate of this yes. Print it or save it as a PDF:',
     why: (p, app) => `${p.from} asked ${app} to send you this. If you don't know them, ignore it and nothing else will arrive.`,
     whySender: app => `You get this because your address was given to receive the answer on ${app}.`,
   },
@@ -41,6 +43,8 @@ const T = {
     invite: p => [`Hola, ${p.to}:`, `${p.from} te escribió una carta con una sola pregunta adentro. Responderla toma un minuto.`],
     open: 'Abrir la carta',
     readyTitle: to => `Tu carta para ${to} está lista`, ready: to => ['Tu pago quedó confirmado. ¡Gracias!', `Abre tu página privada para copiar el enlace, o mándaselo a ${to} por WhatsApp o correo.`], share: 'Compartir la carta',
+    openedTitle: to => `${to} acaba de abrir tu carta`, opened: to => [`${to} abrió tu carta hace un momento. ¡Dedos cruzados!`, 'Te escribimos otra vez apenas llegue la respuesta.'], watch: 'Ver la respuesta en vivo',
+    certificateLine: 'Tu carta Plus trae un certificado de este sí. Imprímelo o guárdalo como PDF:',
     why: (p, app) => `${p.from} le pidió a ${app} que te mandara esto. Si no conoces a esta persona, ignóralo y no te va a llegar nada más.`,
     whySender: app => `Te llegó este mensaje porque pusieron tu correo para recibir la respuesta en ${app}.`,
   },
@@ -70,6 +74,7 @@ function answer(p, origin, app) {
     if (a.details.length) lines.push(a.details.map(d => `${safe(d.ask)} ${safe(flow.describe(d, t.decide, p.lang))}`).join('\n'));
   } else lines.push(a.value === 'talk' ? t.talk(to) : t.no(to));
   if (a.note) lines.push(t.note(safe(a.note)));
+  if (a.value === 'yes' && p.plus) lines.push(`${t.certificateLine}\n${origin}/p/${p.id}/certificate`);
   const title = { yes: t.yesTitle, talk: t.talkTitle, no: t.noTitle }[a.value](to);
   return build(p.email, title, lines, t.see, `${origin}/track/${p.id}#${p.key}`, t.whySender(app));
 }
@@ -85,6 +90,12 @@ function ready(p, origin, app) {
   return build(p.email, t.readyTitle(p.to), t.ready(p.to), t.share, `${origin}/track/${p.id}#${p.key}`, t.whySender(app));
 }
 
+// Plus only: sent the first time the letter is opened.
+function opened(p, origin, app) {
+  const t = words(p);
+  return build(p.email, t.openedTitle(p.to), t.opened(p.to), t.watch, `${origin}/track/${p.id}#${p.key}`, t.whySender(app));
+}
+
 // Resend (https://resend.com). `http(method, url, headers, body)` resolves to an HTTP status and text.
 const resend = (http, apiKey, from) => async mail => {
   const r = await http('POST', 'https://api.resend.com/emails', { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -92,4 +103,4 @@ const resend = (http, apiKey, from) => async mail => {
   if (r.status >= 300) throw new Error(`Resend answered ${r.status}: ${r.text.slice(0, 200)}`);
 };
 
-module.exports = { answer, invite, ready, resend, inviteTitle: (p, lang) => T[lang].inviteTitle(p) };
+module.exports = { answer, invite, ready, opened, resend, inviteTitle: (p, lang) => T[lang].inviteTitle(p) };

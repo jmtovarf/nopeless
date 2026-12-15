@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Plus: a Spotify or YouTube song that plays while they read.
+- Plus: an email to the sender the moment the letter is opened.
+- Plus: a certificate of the yes, to print or save as a PDF.
+- Anyone who receives a letter can report it; reported letters appear in the admin panel, which can remove them.
+
 ## 0.6.0
 
 - Flags and a line saying the app works in the United States and Colombia.

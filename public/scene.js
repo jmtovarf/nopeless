@@ -20,10 +20,23 @@
     root.className = 'scene';
     root.dataset.theme = p.theme;
 
+    // Plus: their song stays on screen, and keeps playing, from one step to the next.
+    const music = p.song && window.songPlayer ? h('div', { className: 'music' }) : null;
+    if (music) {
+      const play = h('button', { type: 'button', className: 'play', textContent: '♪ ' + t.play, onclick: () => {
+        const player = songPlayer(p.song);
+        const frame = h('iframe', { src: player.src, title: t.play, loading: 'lazy' });
+        frame.height = player.height;
+        frame.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+        music.classList.add('on');
+        music.replaceChildren(frame);
+      } });
+      music.append(play);
+    }
     const stage = (horizon, ...kids) => {
       root.style.setProperty('--horizon', horizon);
       const s = h('div', { className: 'stage' }, ...kids);
-      root.replaceChildren(s);
+      root.replaceChildren(s, ...(music ? [music] : []));
       return s;
     };
     const pic = mood => h('div', { className: 'pic', innerHTML: character(p.shape, mood) });
@@ -168,7 +181,8 @@
       const buttons = answers.map(([label, value, cls]) => button(label, cls, async () => {
         buttons.forEach(b => { b.disabled = true; });
         try {
-          done(value, await opts.onAnswer({ value, nos, note, answers: replies }));
+          const r = await opts.onAnswer({ value, nos, note, answers: replies });
+          done(value, r && typeof r === 'object' ? r.secret : r, r && r.certificate);
         } catch (e) {
           error.textContent = e.message;
           buttons.forEach(b => { b.disabled = false; });
@@ -269,10 +283,11 @@
         [[t.isNo, 'no', 'main'], [t.talk, 'talk', '']], backToQuestion);
     }
 
-    function done(value, secret) {
+    function done(value, secret, certificate) {
       const copy = t.done[value](p.from);
       const again = opts.preview ? button(t.again, '', () => { nos = 0; note = ''; replies = []; ask(); }) : p.plus ? null : h('a', { href: `/?lang=${p.lang}`, textContent: t.yourTurn }); // Plus letters end without our link
-      stage(40, pic(value === 'yes' ? 'party' : 'calm'), h('div', { className: 'words' }, h('h1', { textContent: copy[0] }), h('p', { textContent: copy[1] }), secret ? h('blockquote', { className: 'secret' }, h('b', { textContent: t.secret(p.from) }), h('p', { textContent: secret })) : null, again));
+      stage(40, pic(value === 'yes' ? 'party' : 'calm'), h('div', { className: 'words' }, h('h1', { textContent: copy[0] }), h('p', { textContent: copy[1] }), secret ? h('blockquote', { className: 'secret' }, h('b', { textContent: t.secret(p.from) }), h('p', { textContent: secret })) : null,
+        certificate && !opts.preview ? h('a', { className: 'certlink', href: `/p/${p.id}/certificate`, textContent: t.certificate }) : null, again));
       if (value === 'yes') rain();
       focusTitle();
     }
@@ -283,7 +298,7 @@
         `<svg viewBox="0 0 200 190" width="${16 + i % 4 * 8}" style="left:${(i * 37) % 100}%;animation-duration:${3 + i % 5 * .7}s;animation-delay:-${i * .4}s"><path d="${HEART}" fill="${colors[i % 4]}"/></svg>`).join('') }));
     }
 
-    if (p.answer) done(p.answer, p.secret); else if (opts.startStep >= 0) {
+    if (p.answer) done(p.answer, p.secret, p.certificate); else if (opts.startStep >= 0) {
       // Previewing one follow-up: pretend the answers that lead to it were given.
       for (let c = p.steps[opts.startStep].when; c; c = p.steps[c.step].when) replies[c.step] = { v: c.option };
       step(opts.startStep);

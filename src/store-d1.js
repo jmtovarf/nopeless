@@ -2,6 +2,7 @@
 module.exports = function d1Store(db) {
   const run = (sql, ...args) => db.prepare(sql).bind(...args).run();
   const payment = r => r && { ref: r.ref, proposal: r.proposal_id, provider: r.provider, currency: r.currency, amount: r.amount, fee: r.fee, status: r.status, external: r.external, createdAt: r.created_at, paidAt: r.paid_at };
+  const report = r => r && { id: r.id, proposal: r.proposal_id, reason: r.reason, note: r.note, createdAt: r.created_at, status: r.status };
   return {
     kind: 'd1',
     get: async id => {
@@ -34,11 +35,16 @@ module.exports = function d1Store(db) {
       : db.prepare('SELECT * FROM suggestions ORDER BY created_at DESC LIMIT 200')).all()).results
       .map(r => ({ id: r.id, createdAt: r.created_at, lang: r.lang, kind: r.kind, text: r.text, status: r.status })),
     setSuggestion: async (id, status) => (await run('UPDATE suggestions SET status = ? WHERE id = ?', status, id)).meta.changes > 0,
+    addReport: r => run('INSERT INTO reports (id, proposal_id, reason, note, created_at) VALUES (?, ?, ?, ?, ?)', r.id, r.proposal, r.reason, r.note, r.createdAt),
+    report: async id => report(await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first()),
+    reports: async () => (await db.prepare("SELECT * FROM reports WHERE status = 'new' ORDER BY created_at LIMIT 100").all()).results.map(report),
+    closeReports: (proposal, status) => run("UPDATE reports SET status = ? WHERE proposal_id = ? AND status = 'new'", status, proposal),
     setting: async key => { const r = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first(); return r && JSON.parse(r.value); },
     saveSetting: (key, value) => (value ? run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value)) : run('DELETE FROM settings WHERE key = ?', key)),
     purge: (before, today) => db.batch([
       db.prepare('DELETE FROM proposals WHERE created_at < ?').bind(before),
       db.prepare('DELETE FROM hits WHERE key < ?').bind(today),
+      db.prepare('DELETE FROM reports WHERE created_at < ?').bind(before),
     ]),
   };
 };

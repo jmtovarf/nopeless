@@ -1,7 +1,7 @@
 /* The moods' colors come from palettes.js and the admin panel. */
 /* The recipient's scene. Used full screen at /p/:id and inside the sender's live preview. */
 .scene{--field:#d9233c;--ground:#b01631;--heart:#ffb3c7;--shade:#f58fab;--line:#5a0c1e;--ink:#fff6f1;--btn:#fff6f1;--btnink:#8f1128;
-  container-type:size;position:relative;overflow:hidden;height:100%;background:var(--field);color:var(--ink);font-family:Nunito,ui-rounded,system-ui,sans-serif;isolation:isolate}
+  container-type:size;position:relative;overflow:hidden;overflow:clip;height:100%;background:var(--field);color:var(--ink);font-family:Nunito,ui-rounded,system-ui,sans-serif;isolation:isolate}
 .scene *{box-sizing:border-box}
 .scene::before{content:"";position:absolute;z-index:-1;left:-30%;right:-30%;top:calc(var(--horizon,44) * 1cqh);height:150cqh;border-radius:50%/22%;background:var(--ground)}
 .stage{height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4cqh 24px 20px;overflow-y:auto}
@@ -68,3 +68,17 @@
 /* secret shown after a yes */
 .secret{margin:0;width:min(100%,420px);background:#fffdf5;color:#35262a;border-radius:18px;padding:16px 20px;display:grid;gap:6px;animation:pop .4s ease-out}
 .secret p{font-size:18px}
+/* Plus: their song, top right, playing across every step */
+.music{position:absolute;z-index:4;top:10px;right:10px;width:min(320px,calc(100% - 20px));display:flex;justify-content:flex-end}
+.scene .music .play{font-size:15px;min-height:40px;padding:6px 16px;background:rgba(0,0,0,.2)}
+.music iframe{width:100%;border:0;border-radius:12px;display:block;background:#000;max-height:30cqh}
+.words a.certlink{background:var(--btn);color:var(--btnink);border-radius:999px;padding:12px 26px;text-decoration:none}
+/* report link and form, on the recipient's page only */
+.report{position:fixed;z-index:5;right:8px;bottom:6px;font:700 13px Nunito,system-ui,sans-serif;min-height:32px;padding:4px 12px;border:0;border-radius:99px;background:rgba(0,0,0,.28);color:#fff;text-decoration:underline;cursor:pointer}
+dialog.reportbox{max-width:min(420px,calc(100% - 32px));border:0;border-radius:20px;padding:22px;background:#fffdf5;color:#35262a;font-family:Nunito,system-ui,sans-serif}
+dialog.reportbox::backdrop{background:rgba(0,0,0,.45)}
+.reportbox form{display:grid;gap:12px}.reportbox h2{margin:0;font-size:22px}.reportbox fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.reportbox label{display:flex;gap:10px;align-items:center;min-height:36px;font-weight:700}.reportbox legend{font-weight:800;margin-bottom:4px}
+.reportbox textarea{font:600 16px/1.4 Nunito,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid #d8cfc4;resize:vertical}
+.reportbox .row{display:flex;gap:10px;flex-wrap:wrap}.reportbox button{font:800 16px Nunito,system-ui,sans-serif;min-height:44px;padding:8px 20px;border-radius:999px;border:2px solid #35262a;background:none;color:#35262a;cursor:pointer}
+.reportbox button.main{background:#35262a;color:#fffdf5}.reportbox .err{color:#a3122a;margin:0}

@@ -245,3 +245,77 @@ test('staging is labeled, hidden from search engines and never takes real money'
   assert.deepEqual(Object.keys(real.ctx.config.pay).sort(), ['breb', 'paypal', 'wompi']);
   assert.ok(!/noindex|content:"Staging"/.test((await real.call('GET', '/en')).body));
 });
+
+test('Plus: a song link is kept only from Spotify or YouTube, and only for Plus letters', async () => {
+  const { call, letter } = setup();
+  const l = await letter({ song: 'https://open.spotify.com/intl-es/track/4uLU6hMCjMI75M1A2tKUQC?si=abc' });
+  const view = (await call('GET', `/api/proposals/${l.id}`)).body;
+  assert.deepEqual(view.song, { kind: 'spotify', id: 'track/4uLU6hMCjMI75M1A2tKUQC' });
+  assert.equal(view.plus, true);
+  const bad = await call('POST', '/api/proposals', { from: 'Ana', to: 'Leo', email: 'ana@example.com', occasion: 'date', pick: 0, song: 'https://evil.example/watch?v=dQw4w9WgXcQ' });
+  assert.deepEqual([bad.status, bad.body.error], [400, 'song']);
+  const s = setup(ENV);
+  const paid = await s.letter({ song: 'https://youtu.be/dQw4w9WgXcQ' });
+  assert.equal(paid.unpaid, true);
+});
+
+test('Plus: the sender is emailed the first time the letter opens, but not for their own visit', async () => {
+  const { call, letter, mails } = setup();
+  const mine = await letter({ shape: 'cat' });
+  await call('POST', `/api/proposals/${mine.id}/open`, {}, mine.x);
+  assert.equal(mails.length, 0);
+  const l = await letter({ shape: 'cat' });
+  await call('POST', `/api/proposals/${l.id}/open`, {});
+  await call('POST', `/api/proposals/${l.id}/open`, {});
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].subject, /Leo just opened your letter/);
+  assert.match(mails[0].link, new RegExp(`/track/${l.id}#${l.key}$`));
+  const free = await letter();
+  await call('POST', `/api/proposals/${free.id}/open`, {});
+  assert.equal(mails.length, 1);
+});
+
+test('Plus: a yes comes with a certificate; free letters and other answers do not', async () => {
+  const { call, letter, mails } = setup();
+  const l = await letter({ shape: 'bear' });
+  assert.equal((await call('GET', `/p/${l.id}/certificate`)).status, 404);
+  const yes = await call('POST', `/api/proposals/${l.id}/answer`, { value: 'yes', nos: 3, answers: [] });
+  assert.equal(yes.body.certificate, true);
+  const page = await call('GET', `/p/${l.id}/certificate`);
+  assert.equal(page.status, 200);
+  assert.match(page.body, /Leo<\/b> said yes to <b>Ana/);
+  assert.match(page.body, /After pressing No 3 times/);
+  assert.match(mails[0].text, new RegExp(`/p/${l.id}/certificate`));
+  assert.equal((await call('GET', `/api/proposals/${l.id}`)).body.certificate, true);
+  const free = await letter();
+  assert.equal((await call('POST', `/api/proposals/${free.id}/answer`, { value: 'yes', nos: 0, answers: [] })).body.certificate, false);
+  assert.equal((await call('GET', `/p/${free.id}/certificate`)).status, 404);
+  const no = await letter({ shape: 'bear' });
+  await call('POST', `/api/proposals/${no.id}/answer`, { value: 'no', nos: 0 });
+  assert.equal((await call('GET', `/p/${no.id}/certificate`)).status, 404);
+  assert.equal((await call('GET', `/p/${no.id}/other`)).status, 404);
+});
+
+test('reports reach the admin panel, which can remove the letter or dismiss them', async () => {
+  const { call, letter, admin } = setup(ENV);
+  const l = await letter();
+  assert.equal((await call('POST', `/api/proposals/${l.id}/report`, { reason: 'nope' })).status, 400);
+  assert.equal((await call('POST', `/api/proposals/${l.id}/report`, { reason: 'bothers', note: 'I do not know them' })).status, 201);
+  await call('POST', `/api/proposals/${l.id}/report`, { reason: 'spam' });
+  const k = await letter();
+  await call('POST', `/api/proposals/${k.id}/report`, { reason: 'other' });
+  let panel = (await call('GET', '/api/admin', null, admin)).body;
+  assert.equal(panel.reports.length, 3);
+  const first = panel.reports.find(r => r.proposal === l.id);
+  assert.equal(first.letter.from, 'Ana');
+  assert.equal(first.letter.email, undefined);
+  assert.equal(first.note, 'I do not know them');
+  assert.equal((await call('POST', `/api/admin/reports/${first.id}`, { action: 'remove' })).status, 401);
+  assert.equal((await call('POST', `/api/admin/reports/${first.id}`, { action: 'remove' }, admin)).status, 200);
+  assert.equal((await call('GET', `/api/proposals/${l.id}`)).status, 404);
+  panel = (await call('GET', '/api/admin', null, admin)).body;
+  assert.deepEqual(panel.reports.map(r => r.proposal), [k.id]);
+  await call('POST', `/api/admin/reports/${panel.reports[0].id}`, { action: 'dismiss' }, admin);
+  assert.equal((await call('GET', '/api/admin', null, admin)).body.reports.length, 0);
+  assert.equal((await call('GET', `/api/proposals/${k.id}`)).status, 200);
+});

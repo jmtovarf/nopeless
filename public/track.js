@@ -30,6 +30,8 @@
     }
     $('result').replaceChildren(...rows.map(x => el('p', { textContent: x })));
     $('result').hidden = !rows.length;
+    $('certBox').hidden = !p.certificate;
+    $('cert').href = `/p/${id}/certificate`;
     const mailed = a ? { sent: 'sMailed', failed: 'sFailed' }[p.mail] || 'sDemo' : 'sAnswer';
     $('steps').replaceChildren(...[[t('sCreated'), p.createdAt], ...(p.paidAt ? [[t('sPaid'), p.paidAt]] : []), ...p.invites.map(i => [t(i.demo ? 'sInvitedDemo' : 'sInvited', { x: i.to }), i.at]), [t('sOpened'), p.openedAt], [t(mailed, { x: p.email }), a && a.at]]
       .map(([text, at]) => el('li', { className: at ? 'on' : '', textContent: at ? `${text}, ${site.when(at)}` : text })));

@@ -93,7 +93,7 @@
     lang: site.lang, occasion: val('occasion'),
     from: $('from').value.trim(), to: $('to').value.trim(), email: $('email').value.trim(),
     pick: +$('question').value, question: occasions()[val('occasion')][3][$('question').value], message: $('message').value.trim(),
-    style: val('style'), theme: val('theme'), shape: val('shape'), secret: $('secret').value.trim(), plus: $('plusAnyway').checked, rounds: +$('rounds').value, offers: lines('offers', 5), steps: readSteps(),
+    style: val('style'), theme: val('theme'), shape: val('shape'), secret: $('secret').value.trim(), song: $('song').value.trim(), plus: $('plusAnyway').checked, rounds: +$('rounds').value, offers: lines('offers', 5), steps: readSteps(),
   });
   function preview(startStep) {
     const p = read();
@@ -101,9 +101,9 @@
     $('roundsBox').hidden = p.style === 'deal';
     drawPrice(p);
     $('roundsOut').textContent = p.rounds === 1 ? t('round1') : t('roundN', { n: p.rounds });
-    mountScene($('preview'), Object.assign(p, { plus: isPlus(p), from: p.from || 'Alex', to: p.to || 'Sam' }), { preview: true, startStep, onAnswer: async a => a.value === 'yes' && p.secret });
+    mountScene($('preview'), Object.assign(p, { plus: isPlus(p), song: readSong(p.song), from: p.from || 'Alex', to: p.to || 'Sam' }), { preview: true, startStep, onAnswer: async a => a.value === 'yes' && p.secret });
   }
-  const isPlus = p => !!site.config.plus && (p.plus || !!p.secret || CHARACTERS.find(c => c.key === p.shape).plus);
+  const isPlus = p => !!site.config.plus && (p.plus || !!p.secret || !!p.song || CHARACTERS.find(c => c.key === p.shape).plus);
   // Says what the letter costs before anyone presses the button.
   function drawPrice(p) {
     const plus = isPlus(p);
@@ -164,6 +164,7 @@
     if (chosen && $('question').options[query.get('n')]) $('question').value = query.get('n');
     drawMine();
     $('secret').placeholder = t('secretHint');
+    $('song').placeholder = t('songHint');
     $('err').textContent = '';
     preview();
   });

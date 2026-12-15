@@ -8,6 +8,7 @@ const guides = require('./guides.js');
 const palettes = require('../public/palettes.js');
 const { OCCASIONS: QUESTIONS } = require('../public/occasions.js');
 const { STRINGS } = require('../public/strings.js');
+const { readSong } = require('../public/song.js');
 
 const STYLES = ['sure', 'runaway', 'paperwork', 'deal', 'hold'];
 const THEMES = ['lagoon', 'cherry', 'butter', 'night', 'sky'];
@@ -20,6 +21,7 @@ const STEP_TYPES = ['choice', 'when', 'text', 'scale'];
 const SPANISH_COUNTRIES = 'ES MX CO AR PE VE CL EC GT CU BO DO HN PY SV NI CR PA UY PR GQ'.split(' ');
 const SUGGESTION_KINDS = ['question', 'character', 'joke', 'other'];
 const SUGGESTION_STATES = ['new', 'reviewed', 'planned', 'done', 'declined'];
+const REPORT_REASONS = ['bothers', 'spam', 'other'];
 const KEEP_DAYS = 180;
 const PUBLIC = ['', 'ideas', 'suggest', 'privacy']; // also served as /en/... and /es/..., and listed for search engines
 const PAGES = { '': 'index.html', ideas: 'ideas.html', inbox: 'inbox.html', privacy: 'privacy.html', admin: 'admin.html', suggest: 'suggest.html', track: 'track.html' };
@@ -93,6 +95,7 @@ function createProposal(b, ctx) {
     theme: pick(b.theme, THEMES),
     shape: pick(b.shape, SHAPES),
     secret: text(b.secret, 400), // shown only after a Yes
+    song: readSong(b.song),
     rounds: whole(b.rounds, 1, 5),
     offers: list(b.offers, 5),
     steps: createSteps(b.steps),
@@ -100,7 +103,8 @@ function createProposal(b, ctx) {
     createdAt: now(),
   };
   if (!p.from || !p.to) throw new Bad(400, 'names');
-  p.plus = PLUS_SHAPES.includes(p.shape) || !!p.secret || b.plus === true;
+  if (text(b.song, 300) && !p.song) throw new Bad(400, 'song');
+  p.plus = PLUS_SHAPES.includes(p.shape) || !!p.secret || !!p.song || b.plus === true;
   // Names appear in emails we send, so they must not carry links.
   if (hasLink(p.from) || hasLink(p.to)) throw new Bad(400, 'name_link');
   if (!isEmail(p.email)) throw new Bad(400, 'email');
@@ -136,7 +140,8 @@ function readDetails(steps, input) {
 // What the recipient's browser may see: never the email addresses or the private key.
 function publicView(p) {
   const { id, from, to, question, message, style, theme, shape, rounds, offers, steps, lang, plus } = p;
-  return { id, from, to, question, message, style, theme, shape, rounds, offers, steps, plus, lang: lang || 'en', answer: p.answer && p.answer.value, secret: p.answer && p.answer.value === 'yes' ? p.secret : '' };
+  const yes = !!p.answer && p.answer.value === 'yes';
+  return { id, from, to, question, message, style, theme, shape, rounds, offers, steps, plus, lang: lang || 'en', song: plus && p.song || null, answer: p.answer && p.answer.value, secret: yes ? p.secret : '', certificate: yes && !!plus };
 }
 
 // ---------- requests ----------
@@ -296,8 +301,20 @@ async function proposals(ctx, req, id, action) {
   if (req.method === 'GET' && !action) return json(200, publicView(p));
   if (req.method === 'POST' && action === 'open') {
     await readJson(req);
-    if (await store.open(p.id, now())) await store.bump(today(), { opened: 1 });
+    if (await store.open(p.id, now())) {
+      await store.bump(today(), { opened: 1 });
+      // Plus: the sender hears about it right away, unless it's the sender trying their own link.
+      if (p.plus && !owner) await deliver(ctx, mails.opened(p, origin, config.name));
+    }
     return json(200, { ok: true });
+  }
+  if (req.method === 'POST' && action === 'report') {
+    await limit(ctx, req, 'report', 5);
+    const body = await readJson(req);
+    if (!REPORT_REASONS.includes(body.reason)) throw new Bad(400, 'bad_request');
+    await store.addReport({ id: ctx.random(6), proposal: p.id, reason: body.reason, note: text(body.note, 400), createdAt: now() });
+    await store.bump(today(), { reports: 1 });
+    return json(201, { ok: true });
   }
   if (req.method === 'POST' && action === 'answer') {
     const body = await readJson(req);
@@ -317,7 +334,7 @@ async function proposals(ctx, req, id, action) {
     await store.bump(today(), { [body.value]: 1, nos, [`answered.style.${p.style}`]: 1, [`${body.value}.style.${p.style}`]: 1 });
     p.answer = answer;
     await store.setMail(p.id, await deliver(ctx, mails.answer(p, origin, config.name)));
-    return json(200, { ok: true, secret: yes ? p.secret : '' });
+    return json(200, { ok: true, secret: yes ? p.secret : '', certificate: yes && !!p.plus });
   }
 
   // Everything below belongs to the sender and needs the private key.
@@ -362,6 +379,7 @@ async function inbox(ctx, req) {
     const add = (m, at) => out.push({ to: m.to, subject: m.subject, text: m.text, link: m.link, button: m.button, at });
     if (p.answer) add(mails.answer(p, origin, ctx.config.name), p.answer.at);
     if (p.paidAt) add(mails.ready(p, origin, ctx.config.name), p.paidAt);
+    if (p.plus && p.openedAt) add(mails.opened(p, origin, ctx.config.name), p.openedAt);
     (p.invites || []).forEach(i => add(mails.invite(p, i.to, origin, ctx.config.name), i.at));
   }
   return json(200, out.sort((a, b) => (a.at < b.at ? 1 : -1)));
@@ -388,6 +406,15 @@ async function admin(ctx, req, section, id) {
     else await store.movePayment(pay.ref, ['review'], 'rejected', {});
     return json(200, { ok: true });
   }
+  if (section === 'reports' && req.method === 'POST') {
+    const r = await store.report(id);
+    if (!r) throw new Bad(404, 'nothing');
+    const act = (await readJson(req)).action;
+    if (act === 'remove') { await store.remove(r.proposal); await store.closeReports(r.proposal, 'removed'); await store.bump(today(), { removed: 1 }); }
+    else if (act === 'dismiss') await store.closeReports(r.proposal, 'dismissed');
+    else throw new Bad(400, 'bad_request');
+    return json(200, { ok: true });
+  }
   if (section === 'suggestions') {
     if (req.method === 'GET') return json(200, await store.suggestions(SUGGESTION_STATES.includes(req.query.status) ? req.query.status : ''));
     const status = (await readJson(req)).status;
@@ -407,9 +434,21 @@ async function admin(ctx, req, section, id) {
   const days = whole(req.query.days, 1, 365);
   return json(200, {
     today: today(), days, counts: await store.counts(daysAgo(days - 1).slice(0, 10)),
-    sales: await store.paymentsSince(daysAgo(days - 1).slice(0, 10)), reviews: await store.paymentsToReview(), suggestions: await store.suggestions(''), colors: await colors(ctx),
+    sales: await store.paymentsSince(daysAgo(days - 1).slice(0, 10)), reports: await openReports(ctx), reviews: await store.paymentsToReview(), suggestions: await store.suggestions(''), colors: await colors(ctx),
     setup: { mail: !!ctx.sendMail, ads: !!config.adsClient, contact: !!config.contact, url: !!config.url, storage: store.kind, pay: ways(ctx).map(w => (/sandbox/.test(config.pay[w].api) ? `${w} (sandbox, not real money)` : w)) },
   });
+}
+
+// Reports waiting for a decision, each with the letter it is about (never the sender's email or key).
+async function openReports(ctx) {
+  const out = [];
+  for (const r of await ctx.store.reports()) {
+    const p = await ctx.store.get(r.proposal);
+    if (!p) { await ctx.store.closeReports(r.proposal, 'gone'); continue; }
+    const v = publicView(p);
+    out.push(Object.assign(r, { letter: { from: v.from, to: v.to, question: v.question, message: v.message, secret: p.secret, offers: v.offers, steps: v.steps.map(s => s.ask), createdAt: p.createdAt, answer: v.answer } }));
+  }
+  return out;
 }
 
 // A label on every staging page, so nobody takes it for the real site.
@@ -442,6 +481,21 @@ async function renderPage(ctx, req, name, extra) {
     .replace(/(data-t="([\w.]+)"[^>]*>)[^<]*(?=<\/)/g, (m, open, key) => open + esc(words(key) || ''))
     .replace(/{{(\w+)}}/g, (m, k) => fill[k]);
   return { status: 200, type: 'text/html', body, noindex: !page };
+}
+
+// Plus, after a yes: a page to print or save as a PDF.
+function certificatePage(ctx, req, p) {
+  if (!p.plus || !p.answer || p.answer.value !== 'yes') throw new Bad(404, 'nothing');
+  const lang = p.lang || 'en', w = STRINGS[lang].cert, day = new Date(p.answer.at);
+  const date = day.toLocaleDateString(lang === 'es' ? 'es-CO' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const n = p.answer.nos, tries = n ? (n === 1 ? w.tries1 : w.triesN.replace('{n}', n)) : w.tries0;
+  const fill = s => esc(s).replace('{to}', `<b>${esc(p.to)}</b>`).replace('{from}', `<b>${esc(p.from)}</b>`);
+  const body = `<article class="cert" data-shape="${esc(p.shape)}"><p class="kicker">${esc(w.kicker)}</p><h1>${esc(w.title)}</h1>
+<p class="lead">${fill(w.line)}</p><blockquote>“${esc(p.question)}”</blockquote>
+<div class="facts"><p><span>${esc(w.on)}</span><b>${esc(date)}</b></p><p><span>${esc(w.how)}</span><b>${esc(tries)}</b></p></div>
+<div class="seal scene" id="seal" data-theme="${esc(p.theme)}"></div><p class="names"><span>${esc(p.from)}</span><span>${esc(p.to)}</span></p></article>
+<div class="tools"><button class="go" type="button" id="print">${esc(w.print)}</button></div>`;
+  return renderPage(ctx, req, 'certificate.html', { lang, title: `${w.title} · ${p.to} & ${p.from}`, body });
 }
 
 // ---------- search engines ----------
@@ -520,6 +574,8 @@ async function route(ctx, req) {
     const p = await find(ctx, b);
     if (unpaid(ctx, p)) throw new Bad(402, 'not_ready');
     const lang = p.lang || 'en';
+    if (c === 'certificate') return certificatePage(ctx, req, p);
+    if (c) throw new Bad(404, 'nothing');
     return renderPage(ctx, req, 'proposal.html', { lang, title: mails.inviteTitle(p, lang) });
   }
   if (a === 'outbox') return { status: 302, type: 'text/plain', body: '', headers: { Location: '/inbox' } };

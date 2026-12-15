@@ -5,7 +5,7 @@ const path = require('path');
 module.exports = function fileStore(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'store.json');
-  const db = Object.assign({ proposals: {}, counts: {}, hits: {}, payments: {}, suggestions: {}, settings: {} }, fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+  const db = Object.assign({ proposals: {}, counts: {}, hits: {}, payments: {}, suggestions: {}, settings: {}, reports: {} }, fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
   const save = () => {
     fs.writeFileSync(file + '.tmp', JSON.stringify(db, null, 2));
     fs.renameSync(file + '.tmp', file);
@@ -66,11 +66,16 @@ module.exports = function fileStore(dir) {
       save();
       return true;
     },
+    addReport: async r => { db.reports[r.id] = Object.assign({ status: 'new' }, r); save(); },
+    report: async id => (Object.prototype.hasOwnProperty.call(db.reports, id) ? Object.assign({}, db.reports[id]) : null),
+    reports: async () => Object.values(db.reports).filter(r => r.status === 'new').sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)).slice(0, 100).map(r => Object.assign({}, r)),
+    closeReports: async (proposal, status) => { Object.values(db.reports).forEach(r => { if (r.proposal === proposal && r.status === 'new') r.status = status; }); save(); },
     setting: async key => db.settings[key] || null,
     saveSetting: async (key, value) => { if (value) db.settings[key] = value; else delete db.settings[key]; save(); },
     purge: async (before, today) => {
       Object.keys(db.proposals).forEach(id => { if (db.proposals[id].createdAt < before) delete db.proposals[id]; });
       Object.keys(db.hits).forEach(k => { if (k.slice(0, 10) < today) delete db.hits[k]; });
+      Object.keys(db.reports).forEach(id => { if (db.reports[id].createdAt < before) delete db.reports[id]; });
       save();
     },
   };

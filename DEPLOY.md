@@ -195,7 +195,18 @@ Set it up once:
 4. If `migrations/` has a new file, save a backup (see below).
 5. In the Actions tab open **Production** > Run workflow, type the tag and approve it.
 
-Without GitHub, the same by hand: `npm run deploy:staging`, then `npm run migrate` and `npm run deploy`.
+### From your computer, with one command
+
+`npm run ship` publishes the branch you are on: `staging` goes to the staging site, `master` to production. Any other branch
+is for development and is only tested locally (`npm test`, `npm start`).
+
+```bash
+git switch staging && npm run ship
+```
+
+It refuses to run with unsaved changes, or when the branch here differs from GitHub. It runs the tests, updates the tables
+and publishes. For production it also asks you to type `yes`, saves a database backup in `backups/` first, and tags the version.
+This works even when GitHub Actions is off.
 
 If something breaks, go back to the previous version. This does not undo database changes:
 

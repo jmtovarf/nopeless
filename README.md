@@ -58,6 +58,8 @@ only when you run the Production workflow. Setup and details are in [DEPLOY.md](
 3. Merging to `master` tests it and creates a tag and a release, using the version in `package.json` or the next patch number.
 4. To go live, run the Production workflow in the Actions tab with that tag.
 
+Or from your computer: `npm run ship` on `staging` or `master` publishes that branch to its site.
+
 ## What people can write
 
 Questions come only from `public/occasions.js`; the server accepts an occasion and a number, never a question. The line underneath, follow-ups,
